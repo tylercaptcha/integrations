@@ -1,0 +1,34 @@
+# Copies php/ to the read-only mirror tylercaptcha/tyler-captcha-php, which Packagist reads (it needs
+# composer.json at the root of a repository). main follows main; a php-vX.Y.Z tag becomes vX.Y.Z there.
+name: Split PHP
+on:
+  push:
+    branches: [main]
+    paths: ["php/**"]
+    tags: ["php-v*"]
+
+permissions:
+  contents: read
+
+concurrency: split-php
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Split and push
+        env:
+          DEPLOY_KEY: ${{ secrets.PHP_MIRROR_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/mirror && chmod 600 ~/.ssh/mirror
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/mirror -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          mirror=git@github.com:tylercaptcha/tyler-captcha-php.git
+          sha=$(git subtree split --prefix=php HEAD)
+          if [[ "$GITHUB_REF" == refs/tags/php-v* ]]; then
+            git push "$mirror" "$sha:refs/tags/v${GITHUB_REF_NAME#php-v}"
+          else
+            git push "$mirror" "$sha:refs/heads/main"
+          fi
