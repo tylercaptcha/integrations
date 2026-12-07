@@ -1,0 +1,27 @@
+<?php
+return array(
+	'domain'   => 'tyler-captcha',
+	'language' => 'fr_FR',
+	'messages' => array(
+		'Login'           => 'Connexion',
+		'Registration'    => 'Inscription',
+		'Lost password'   => 'Mot de passe oublié',
+		'Comments'        => 'Commentaires',
+		'Settings'        => 'Réglages',
+		'Site key'        => 'Clé publique',
+		'Secret'          => 'Secret',
+		'Protected forms' => 'Formulaires protégés',
+		'protection on'   => 'protection active',
+		'observation: nothing is blocked' => 'observation : rien n’est bloqué',
+		'Saved. Leave empty to keep it.'  => 'Enregistré. Laissez vide pour le garder.',
+		'Turned off by TYLER_DISABLED in wp-config.php.' => 'Désactivé par TYLER_DISABLED dans wp-config.php.',
+		'Settings saved, keys recognized by Tyler.' => 'Réglages enregistrés, clés reconnues par Tyler.',
+		'Tyler does not recognize these keys: the forms are not protected.' => 'Tyler ne reconnaît pas ces clés : les formulaires ne sont pas protégés.',
+		'Tyler could not be reached: the keys were saved without being checked.' => 'Tyler est injoignable : les clés ont été enregistrées sans être contrôlées.',
+		'Protection is turned on in the Tyler console. This page shows its state at the last verified submission.' => 'La protection s’active dans la console Tyler. Cette page montre son état au dernier envoi vérifié.',
+		'<strong>Error:</strong> Your request could not be verified. Please try again.' => '<strong>Erreur :</strong> votre envoi n’a pas pu être vérifié. Réessayez.',
+		'Tyler Captcha: the monthly verification quota is reached. Protection is suspended until the end of the month: the forms are let through without being checked. Change plan or raise the spending cap in the console.' => 'Tyler Captcha : le quota mensuel de vérifications est atteint. La protection est suspendue jusqu’à la fin du mois : les formulaires passent sans être vérifiés. Changez d’offre ou relevez le plafond de dépenses dans la console.',
+		'Open the console' => 'Ouvrir la console',
+		'The test key goes with a test secret (tk_sec_test_…), the public key with a production secret (tk_sec_…): the forms are not protected.' => 'La clé de test va avec un secret de test (tk_sec_test_…), la clé publique avec un secret de production (tk_sec_…) : les formulaires ne sont pas protégés.',
+	),
+);

@@ -1,0 +1,525 @@
+{
+ "about": "Shared behavior of every Tyler Captcha SDK: given a token, an action, a context and what Tyler answers, the verdict each SDK must give. Each SDK replays these cases with a fake HTTP transport.",
+ "fields": {
+  "token": "the token received from the page (null: none); token_b64 instead when it holds bytes JSON cannot carry",
+  "action": "expected action",
+  "context": "subject, account, remote_ip, challenge_token, login_result",
+  "strict": "the SDK's strict option (default true)",
+  "secret": "tk_sec_x, the secret every SDK is built with",
+  "tyler": "what the fake transport answers: {status, body} (JSON) or {status, raw} (text), {unreachable: true}; absent when Tyler must not be called",
+  "expect": "decision (allow|challenge|block); optional: error, unavailable, quota_exceeded, enforced (true|false), ref, calls_tyler (default true when tyler is given, false otherwise), sent (subset of the JSON body), not_sent (keys absent from the body)"
+ },
+ "cases": [
+  {
+   "name": "allow",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "allow",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "enforced": true,
+    "ref": "R"
+   }
+  },
+  {
+   "name": "challenge",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "challenge",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R"
+    }
+   },
+   "expect": {
+    "decision": "challenge"
+   }
+  },
+  {
+   "name": "block",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "block",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R"
+    }
+   },
+   "expect": {
+    "decision": "block"
+   }
+  },
+  {
+   "name": "unknown action from a newer Tyler: allowed",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "something_new",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R"
+    }
+   },
+   "expect": {
+    "decision": "allow"
+   }
+  },
+  {
+   "name": "quota exceeded: allowed, flagged",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "allow",
+     "status": "quota_exceeded",
+     "mode": "enforce",
+     "decision": "standard"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "quota_exceeded": true
+   }
+  },
+  {
+   "name": "observe mode: not enforced",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "allow",
+     "mode": "observe",
+     "decision": "standard",
+     "ref": "R",
+     "would_action": "block"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "enforced": false
+   }
+  },
+  {
+   "name": "test key: not enforced",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "allow",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R",
+     "test": true
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "enforced": false
+   }
+  },
+  {
+   "name": "score_only: not enforced",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "allow",
+     "mode": "enforce",
+     "decision": "score_only",
+     "ref": "R"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "enforced": false
+   }
+  },
+  {
+   "name": "token_already_used: refused",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": false,
+     "error": "token_already_used"
+    }
+   },
+   "expect": {
+    "decision": "block",
+    "error": "token_already_used"
+   }
+  },
+  {
+   "name": "token_already_used, strict off: allowed",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "strict": false,
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": false,
+     "error": "token_already_used"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "error": "token_already_used"
+   }
+  },
+  {
+   "name": "invalid_or_expired_token: refused",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": false,
+     "error": "invalid_or_expired_token"
+    }
+   },
+   "expect": {
+    "decision": "block",
+    "error": "invalid_or_expired_token"
+   }
+  },
+  {
+   "name": "invalid_or_expired_token, strict off: allowed",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "strict": false,
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": false,
+     "error": "invalid_or_expired_token"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "error": "invalid_or_expired_token"
+   }
+  },
+  {
+   "name": "wrong_secret_kind: refused",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": false,
+     "error": "wrong_secret_kind"
+    }
+   },
+   "expect": {
+    "decision": "block",
+    "error": "wrong_secret_kind"
+   }
+  },
+  {
+   "name": "wrong_secret_kind, strict off: allowed",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "strict": false,
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": false,
+     "error": "wrong_secret_kind"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "error": "wrong_secret_kind"
+   }
+  },
+  {
+   "name": "token empty: refused locally",
+   "token": "",
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "token null: refused locally",
+   "token": null,
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "token no dot: refused locally",
+   "token": "abc",
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "token two dots: refused locally",
+   "token": "a.b.c",
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "token space: refused locally",
+   "token": "a.b c",
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "token markup: refused locally",
+   "token": "a.<b>",
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "token too long: refused locally",
+   "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.b",
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "token non-ASCII: refused locally",
+   "token_b64": "YS7DqQ==",
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "token invalid UTF-8: refused locally",
+   "token_b64": "YS7/",
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "missing token, strict off: allowed",
+   "token": null,
+   "action": "contact",
+   "strict": false,
+   "expect": {
+    "decision": "allow",
+    "error": "missing_token",
+    "calls_tyler": false
+   }
+  },
+  {
+   "name": "unreachable: allowed, unavailable",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "unreachable": true
+   },
+   "expect": {
+    "decision": "allow",
+    "unavailable": true
+   }
+  },
+  {
+   "name": "HTTP 500: allowed, unavailable",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 500,
+    "raw": "oops"
+   },
+   "expect": {
+    "decision": "allow",
+    "unavailable": true
+   }
+  },
+  {
+   "name": "HTTP 502 HTML: allowed, unavailable",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 502,
+    "raw": "<html>bad gateway</html>"
+   },
+   "expect": {
+    "decision": "allow",
+    "unavailable": true
+   }
+  },
+  {
+   "name": "HTTP 429: allowed, unavailable",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 429,
+    "raw": ""
+   },
+   "expect": {
+    "decision": "allow",
+    "unavailable": true
+   }
+  },
+  {
+   "name": "HTTP 403, secret unknown: allowed, unavailable",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 403,
+    "body": {
+     "detail": "invalid_secret"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "unavailable": true
+   }
+  },
+  {
+   "name": "HTTP 200 not JSON: allowed, unavailable",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "raw": "<html>"
+   },
+   "expect": {
+    "decision": "allow",
+    "unavailable": true
+   }
+  },
+  {
+   "name": "HTTP 200 JSON without success: allowed, unavailable",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "tyler": {
+    "status": 200,
+    "body": {
+     "detail": "x"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "unavailable": true
+   }
+  },
+  {
+   "name": "request body",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "signin",
+   "context": {
+    "account": "42",
+    "login_result": "failure",
+    "subject": "a@b.c",
+    "challenge_token": "p.q"
+   },
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "allow",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "sent": {
+     "secret": "tk_sec_x",
+     "token": "eyJhIjoxfQ.c2ln",
+     "expected_action": "signin",
+     "account": "42",
+     "login_result": "failure",
+     "subject": "a@b.c",
+     "challenge_token": "p.q"
+    }
+   }
+  },
+  {
+   "name": "empty fields and malformed proof not sent",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "context": {
+    "account": "",
+    "subject": null,
+    "challenge_token": "x<y"
+   },
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "allow",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R"
+    }
+   },
+   "expect": {
+    "decision": "allow",
+    "sent": {
+     "expected_action": "contact"
+    },
+    "not_sent": [
+     "account",
+     "subject",
+     "remote_ip",
+     "challenge_token"
+    ]
+   }
+  }
+ ]
+}

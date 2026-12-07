@@ -1,0 +1,61 @@
+# Tyler Captcha pour WordPress
+
+Protège les formulaires natifs de WordPress : connexion, inscription, mot de passe oublié et commentaires.
+WordPress 6.5 et PHP 7.4 au minimum.
+
+## Installer
+
+1. Créer l'archive : `cd wordpress && zip -r tyler-captcha.zip tyler-captcha`.
+2. Dans la console Tyler, créer le site et déclarer l'adresse du WordPress dans ses origines.
+3. Dans WordPress : Extensions, Ajouter, Téléverser l'archive, Activer.
+4. Réglages, Tyler Captcha : saisir la clé publique et le secret. Les clés sont contrôlées à l'enregistrement.
+5. Dans la console, « Types de formulaires » : `login` connexion, `signup` inscription, `password_reset` mot de passe
+   oublié, `comment` commentaire.
+
+En préproduction, prendre la clé de test `tk_test_…` avec un secret de test `tk_sec_test_…` : rien n'est jamais
+bloqué. La clé publique va avec un secret de production `tk_sec_…` ; les deux paires ne se mélangent pas.
+
+Le site démarre en observation : rien n'est bloqué. La protection s'active dans la console Tyler, sans rien changer
+dans WordPress.
+
+## Ce que fait la protection active
+
+| Décision | Connexion, inscription, mot de passe oublié | Commentaires |
+|---|---|---|
+| `allow` | passe | passe |
+| `challenge` | refus ; le défi s'ouvre à l'envoi suivant | en attente de modération |
+| `block`, jeton absent ou invalide | refus | dossier indésirables |
+| Tyler injoignable | passe, noté dans le journal PHP | passe, noté dans le journal PHP |
+
+Sans jeton valide, la réponse de Tyler ne dit pas si la protection est active : l'extension se fie à la dernière
+vérification réussie du même formulaire. Un changement de mode compte donc à partir du premier envoi vérifié.
+
+## Quota du mois atteint
+
+Quand le quota de l'offre est dépassé, Tyler Captcha suspend la protection sans casser les formulaires : ils passent
+tous, sans vérification, jusqu'au mois suivant ou à un changement d'offre ou de plafond dans la console. L'extension
+affiche alors un avis rouge sur toutes les pages de l'administration, pour les administrateurs, avec un lien vers la
+console. L'avis disparaît au premier envoi vérifié normalement, ou au bout d'un jour sans nouvel envoi.
+
+## Bloqué hors de l'administration
+
+Ajouter dans `wp-config.php` : `define('TYLER_DISABLED', true);`
+
+Les clés peuvent aussi y être placées : `TYLER_SITE_KEY` et `TYLER_SECRET`. `TYLER_URL` change l'adresse de l'API (le script est alors chargé depuis elle aussi ; sinon
+depuis `https://js.tylercaptcha.com/v1/api.js`).
+
+## Non couvert
+
+- **XML-RPC** accepte aussi un mot de passe, sans page donc sans captcha. S'il ne sert pas, le fermer :
+  `add_filter('xmlrpc_enabled', '__return_false');`
+- Contact Form 7, WooCommerce, Elementor et les autres formulaires envoyés en AJAX.
+- L'inscription d'un réseau multisite (`wp-signup.php`) et les commentaires de Jetpack.
+
+## Licence
+
+GPL-2.0-or-later, comme WordPress l'exige (https://www.gnu.org/licenses/gpl-2.0.html).
+
+## Essayer en local
+
+`docker compose -f wordpress/dev/docker-compose.yml up -d`, puis http://localhost:8088. Le mot de passe admin est
+écrit dans `wordpress/dev/.credentials` à l'installation (voir `install.php`).

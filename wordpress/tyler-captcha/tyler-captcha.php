@@ -1,0 +1,307 @@
+<?php
+/**
+ * Plugin Name:       Tyler Captcha
+ * Plugin URI:        https://tylercaptcha.com/
+ * Description:       Invisible captcha for the login, registration, lost password and comment forms.
+ * Version:           0.1.0
+ * Requires at least: 6.5
+ * Requires PHP:      7.4
+ * License:           GPL-2.0-or-later
+ * Text Domain:       tyler-captcha
+ * Domain Path:       /languages
+ *
+ * Constants, all optional, for wp-config.php:
+ *   TYLER_DISABLED   true turns the plugin off (locked out of the admin)
+ *   TYLER_SITE_KEY, TYLER_SECRET   replace the keys saved in the settings
+ *   TYLER_URL        address of the Tyler API (the client script is then loaded from it too)
+ */
+
+namespace Tyler_Captcha;
+
+defined( 'ABSPATH' ) || exit;
+
+const OPTION = 'tyler_captcha';
+// Per form: is the protection on in the Tyler console? Learned from each verification, see verify()
+const ENFORCED = 'tyler_captcha_enforced';
+// Set while Tyler Captcha answers that the monthly quota is reached (forms let through, see quota_reached())
+const QUOTA = 'tyler_captcha_quota';
+
+add_action( 'init', __NAMESPACE__ . '\init' );
+if ( is_admin() ) {
+	require __DIR__ . '/settings.php';
+}
+
+function init() {
+	load_plugin_textdomain( 'tyler-captcha', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+	if ( ( defined( 'TYLER_DISABLED' ) && TYLER_DISABLED ) || ! site_key() || ! secret() ) {
+		return;
+	}
+	add_filter( 'script_loader_tag', __NAMESPACE__ . '\script_tag', 10, 2 );
+	add_action( 'deleted_user', __NAMESPACE__ . '\forget_account' );
+
+	if ( form_enabled( 'login' ) ) {
+		add_action( 'login_form', function () { echo form_marker( 'login' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
+		add_filter( 'login_form_middle', function ( $html ) { return $html . form_marker( 'login' ); } );   // wp_login_form()
+		add_filter( 'authenticate', __NAMESPACE__ . '\check_login', PHP_INT_MAX, 3 );
+	}
+	if ( form_enabled( 'signup' ) ) {
+		add_action( 'register_form', function () { echo form_marker( 'signup' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
+		add_filter( 'registration_errors', __NAMESPACE__ . '\check_signup', 10, 3 );
+	}
+	if ( form_enabled( 'password_reset' ) ) {
+		add_action( 'lostpassword_form', function () { echo form_marker( 'password_reset' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
+		add_action( 'lostpassword_post', __NAMESPACE__ . '\check_password_reset', 10, 2 );
+	}
+	if ( form_enabled( 'comment' ) ) {
+		add_action( 'comment_form', function () { echo form_marker( 'comment' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
+		add_action( 'pre_comment_on_post', __NAMESPACE__ . '\check_comment' );
+	}
+}
+
+// ------------------------------------------------------------------ settings
+
+function settings(): array {
+	return (array) get_option( OPTION, array() ) + array( 'site_key' => '', 'secret' => '', 'forms' => array_keys( forms() ) );
+}
+
+function site_key(): string {
+	return defined( 'TYLER_SITE_KEY' ) ? (string) TYLER_SITE_KEY : settings()['site_key'];
+}
+
+function secret(): string {
+	return defined( 'TYLER_SECRET' ) ? (string) TYLER_SECRET : settings()['secret'];
+}
+
+function api_url(): string {
+	return untrailingslashit( defined( 'TYLER_URL' ) ? (string) TYLER_URL : 'https://api.tylercaptcha.com' );
+}
+
+/** Client script: its own host by default (the API stays on api.tylercaptcha.com), the API's with TYLER_URL. */
+function script_url(): string {
+	return defined( 'TYLER_URL' ) ? api_url() . '/v1/api.js' : 'https://js.tylercaptcha.com/v1/api.js';
+}
+
+/** Protected forms: Tyler action => label. */
+function forms(): array {
+	return array(
+		'login'          => __( 'Login', 'tyler-captcha' ),
+		'signup'         => __( 'Registration', 'tyler-captcha' ),
+		'password_reset' => __( 'Lost password', 'tyler-captcha' ),
+		'comment'        => __( 'Comments', 'tyler-captcha' ),
+	);
+}
+
+function form_enabled( string $action ): bool {
+	return in_array( $action, settings()['forms'], true );
+}
+
+// ------------------------------------------------------------------ page
+
+/**
+ * Script printed inside a form to mark it for t.js: WordPress has no hook on the attributes of its <form> tags.
+ * After a "challenge" decision, data-tyler-challenge makes t.js open the challenge at the next submission.
+ */
+function form_marker( string $action ): string {
+	wp_enqueue_script( 'tyler-captcha', script_url(), array(), null, array( 'in_footer' => true, 'strategy' => 'defer' ) );   // phpcs:ignore WordPress.WP.EnqueuedResourceParameters
+	$attributes = array( 'data-tyler' => '', 'data-tyler-action' => $action );
+	if ( 'challenge' === verdict( $action ) ) {
+		$attributes['data-tyler-challenge'] = '';
+	}
+	return wp_get_inline_script_tag(
+		'(function(f,a){if(f)for(var k in a)f.setAttribute(k,a[k])})(document.currentScript.closest("form"),' . wp_json_encode( $attributes ) . ')',
+		array( 'data-cfasync' => 'false', 'data-no-optimize' => '1' )
+	);
+}
+
+/** t.js reads the site key on its own tag, and must not be merged or delayed by optimization plugins. */
+function script_tag( $tag, $handle ) {
+	if ( 'tyler-captcha' !== $handle ) {
+		return $tag;
+	}
+	$html = new \WP_HTML_Tag_Processor( $tag );
+	while ( $html->next_tag( 'script' ) ) {
+		if ( $html->get_attribute( 'src' ) ) {
+			$html->set_attribute( 'data-sitekey', site_key() );
+			$html->set_attribute( 'data-cfasync', 'false' );
+			$html->set_attribute( 'data-no-optimize', '1' );
+		}
+	}
+	return $html->get_updated_html();
+}
+
+// ------------------------------------------------------------------ forms
+
+/** Runs after every password check: one call gives Tyler the attempt and its outcome. */
+function check_login( $user, $username, $password ) {
+	// Only the login form: XML-RPC and other callers of wp_authenticate() have no page, so no token
+	if ( ! is_login_page_post() || ! isset( $_POST['log'] ) || '' === (string) $username || '' === (string) $password ) {   // phpcs:ignore WordPress.Security.NonceVerification
+		return $user;
+	}
+	$ok     = $user instanceof \WP_User;
+	$result = verify( 'login', array(
+		'account'      => $ok ? (string) $user->ID : account( $username ),
+		'login_result' => $ok ? 'success' : 'failure',
+	) );
+	return 'allow' === $result ? $user : new \WP_Error( 'tyler_captcha', refusal() );
+}
+
+function check_signup( $errors, $login, $email = '' ) {
+	// subject: the address an account is opened for, to see it targeted again and again
+	$details = array( 'account' => account( $login ), 'subject' => (string) $email );
+	if ( is_login_page_post() && 'allow' !== verify( 'signup', array_filter( $details ) ) ) {
+		$errors->add( 'tyler_captcha', refusal() );
+	}
+	return $errors;
+}
+
+function check_password_reset( $errors, $user = false ) {
+	// Not the resets an administrator sends from the users screen
+	if ( ! is_login_page_post() ) {
+		return;
+	}
+	$account = $user instanceof \WP_User ? (string) $user->ID : account( posted( 'user_login' ) );
+	// subject: the identifier typed, to see the same one tried again and again, or many tried (enumeration)
+	$details = array( 'account' => $account, 'subject' => trim( posted( 'user_login' ) ) );
+	if ( 'allow' !== verify( 'password_reset', array_filter( $details ) ) ) {
+		$errors->add( 'tyler_captcha', refusal() );
+	}
+}
+
+/** Comments are never lost: a doubtful one waits for moderation, a refused one goes to the spam folder. */
+function check_comment() {
+	if ( current_user_can( 'moderate_comments' ) ) {
+		return;
+	}
+	$result = verify( 'comment', is_user_logged_in() ? array( 'account' => (string) get_current_user_id() ) : array() );
+	if ( 'allow' === $result ) {
+		return;
+	}
+	add_filter( 'pre_comment_approved', function ( $approved ) use ( $result ) {
+		if ( is_wp_error( $approved ) || in_array( $approved, array( 'spam', 'trash' ), true ) ) {
+			return $approved;
+		}
+		return 'block' === $result ? 'spam' : 0;
+	}, PHP_INT_MAX );
+}
+
+function is_login_page_post(): bool {
+	return did_action( 'login_init' ) && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' );
+}
+
+/** The same message whatever the reason: a bot must not learn why it was refused. */
+function refusal(): string {
+	return __( '<strong>Error:</strong> Your request could not be verified. Please try again.', 'tyler-captcha' );
+}
+
+/** Account behind a typed login: its internal id, or a hash when no account matches. */
+function account( string $login ): string {
+	$login = trim( $login );
+	$user  = get_user_by( 'login', $login );
+	if ( ! $user && is_email( $login ) ) {
+		$user = get_user_by( 'email', $login );
+	}
+	$lower = function_exists( 'mb_strtolower' ) ? mb_strtolower( $login, 'UTF-8' ) : strtolower( $login );
+	return $user ? (string) $user->ID : 'h:' . hash( 'sha256', $lower );
+}
+
+// ------------------------------------------------------------------ Tyler API
+
+/** Decision for this request's form: allow, challenge or block. A token is verified once, so the answer is kept. */
+function verify( string $action, array $details ): string {
+	return verdict( $action ) ?? verdict( $action, decide( $action, $details ) );
+}
+
+/** Decision already made in this request for a form (null if none); with $set, records it. */
+function verdict( string $action, ?string $set = null ): ?string {
+	static $verdicts = array();
+	if ( null !== $set ) {
+		$verdicts[ $action ] = $set;
+	}
+	return $verdicts[ $action ] ?? null;
+}
+
+function decide( string $action, array $details ): string {
+	// Without a valid token, the answer does not say whether the protection is on: the last valid one did
+	$enforced = (array) get_option( ENFORCED, array() );
+	$no_token = empty( $enforced[ $action ] ) ? 'allow' : 'block';
+
+	$token = posted_token( 'tyler_token' );
+	if ( '' === $token ) {
+		return $no_token;
+	}
+	$body = $details + array( 'secret' => secret(), 'token' => $token, 'expected_action' => $action );
+	if ( '' !== posted_token( 'challenge_token' ) ) {
+		$body['challenge_token'] = posted_token( 'challenge_token' );
+	}
+	list( $status, $answer ) = call( '/api/verify', $body );
+
+	// 403: our secret is wrong (a mistake of ours, let people in), or the token comes from another Tyler site
+	if ( 403 === $status && keys_valid() ) {
+		return $no_token;
+	}
+	if ( 200 !== $status || ! isset( $answer['success'] ) ) {
+		error_log( "Tyler Captcha: no answer (HTTP $status), $action form let through" );   // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		return 'allow';
+	}
+	if ( ! $answer['success'] ) {
+		return $no_token;
+	}
+
+	quota_reached( 'quota_exceeded' === ( $answer['status'] ?? '' ) );
+	$now = 'enforce' === ( $answer['mode'] ?? '' ) && empty( $answer['test'] ) && 'score_only' !== ( $answer['decision'] ?? '' );
+	if ( ! isset( $enforced[ $action ] ) || $enforced[ $action ] !== $now ) {
+		$enforced[ $action ] = $now;
+		update_option( ENFORCED, $enforced );
+	}
+	return in_array( $answer['action'] ?? '', array( 'challenge', 'block' ), true ) ? $answer['action'] : 'allow';
+}
+
+/**
+ * The site's monthly quota is reached: Tyler Captcha lets every form through, unchecked, until the next month or a
+ * change in the console. Remembered for a day, for the notice in the admin (settings.php); the next verified answer
+ * without it clears it. Written only when it changes.
+ */
+function quota_reached( bool $reached ) {
+	if ( $reached && ! get_transient( QUOTA ) ) {
+		set_transient( QUOTA, time(), DAY_IN_SECONDS );
+	} elseif ( ! $reached && false !== get_transient( QUOTA ) ) {
+		delete_transient( QUOTA );
+	}
+}
+
+/** true or false once Tyler has answered, null if it could not be reached. */
+function keys_valid( ?string $site_key = null, ?string $secret = null ): ?bool {
+	// A made-up reference: Tyler checks the keys first, and records nothing
+	list( $status ) = call( '/api/login/result', array(
+		'sk' => $site_key ?? site_key(), 'secret' => $secret ?? secret(), 'ref' => 'check', 'result' => 'success',
+	) );
+	return 200 === $status ? true : ( 403 === $status ? false : null );
+}
+
+/** Right to erasure: Tyler forgets the account too. */
+function forget_account( $user_id ) {
+	call( '/api/account/forget', array( 'sk' => site_key(), 'secret' => secret(), 'account' => (string) $user_id ) );
+}
+
+/** @return array{0:int, 1:?array} HTTP status (0: unreachable) and decoded answer. */
+function call( string $path, array $body ): array {
+	$response = wp_remote_post( api_url() . $path, array(
+		'timeout' => 3,
+		'headers' => array( 'Content-Type' => 'application/json' ),
+		'body'    => wp_json_encode( $body ),
+	) );
+	$answer = json_decode( wp_remote_retrieve_body( $response ), true );
+	return array( (int) wp_remote_retrieve_response_code( $response ), is_array( $answer ) ? $answer : null );
+}
+
+function posted( string $name ): string {
+	$value = $_POST[ $name ] ?? '';   // phpcs:ignore WordPress.Security
+	return is_string( $value ) ? wp_unslash( $value ) : '';
+}
+
+/** A malformed token counts as missing: an error it would cause at Tyler must not pass for an outage. */
+function posted_token( string $name ): string {
+	$max = 'challenge_token' === $name ? 1024 : 4096;
+	$value = posted( $name );
+	return strlen( $value ) <= $max && preg_match( '/^[A-Za-z0-9_=-]+\.[A-Za-z0-9_=-]+$/D', $value ) ? $value : '';
+}

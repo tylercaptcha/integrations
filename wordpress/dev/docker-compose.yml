@@ -1,0 +1,21 @@
+# Local WordPress with the plugin mounted from wordpress/tyler-captcha, for manual testing.
+#   docker compose -f wordpress/dev/docker-compose.yml up -d    then http://localhost:8088/wp-admin/
+# Uses Tyler Captcha in production: create a site whose origin is http://localhost:8088 in the console, and enter
+# its keys in Settings > Tyler Captcha. Admin account: see install.php (password in .credentials, not committed).
+name: tyler-wordpress
+services:
+  db:
+    image: mariadb:11
+    environment: {MARIADB_DATABASE: wp, MARIADB_USER: wp, MARIADB_PASSWORD: wp, MARIADB_RANDOM_ROOT_PASSWORD: "1"}
+    volumes: [db:/var/lib/mysql]
+    healthcheck: {test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 3s, retries: 30}
+  wordpress:
+    image: wordpress:php8.3-apache
+    ports: ["127.0.0.1:8088:80"]
+    depends_on: {db: {condition: service_healthy}}
+    environment: {WORDPRESS_DB_HOST: db, WORDPRESS_DB_USER: wp, WORDPRESS_DB_PASSWORD: wp, WORDPRESS_DB_NAME: wp}
+    volumes:
+      - wp:/var/www/html
+      - ../tyler-captcha:/var/www/html/wp-content/plugins/tyler-captcha:ro
+      - ./install.php:/install.php:ro
+volumes: {db: {}, wp: {}}
