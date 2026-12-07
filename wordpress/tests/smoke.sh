@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Smoke test of the plugin in a real WordPress: install, activate, then check the pages and the login rules.
+# Needs php (with mysqli), curl, wp (WP-CLI) and a MySQL/MariaDB server. Used by the CI, one WordPress version per job:
+#   WP_VERSION=6.5 DB_HOST=127.0.0.1 DB_USER=root DB_PASSWORD=root wordpress/tests/smoke.sh
+# Tyler Captcha itself is never called: without a token, the plugin decides alone (see decide()).
+set -euo pipefail
+
+PLUGIN="$(cd "$(dirname "$0")/../tyler-captcha" && pwd)"
+WP_VERSION="${WP_VERSION:-latest}"
+DIR="${WP_DIR:-$(mktemp -d)}"
+URL="http://127.0.0.1:${WP_PORT:-8080}"
+JAR="$DIR/cookies.txt"
+wp() { command wp --path="$DIR/wp" "$@"; }
+fail() { echo "FAIL: $*" >&2; exit 1; }
+contains() { grep -qF -- "$2" <<<"$1" || fail "$3 (missing: $2)"; }
+
+# ---------------------------------------------------------------- WordPress
+wp core download --version="$WP_VERSION" --quiet
+wp config create --dbname=wp_smoke --dbuser="${DB_USER:-root}" --dbpass="${DB_PASSWORD:-root}" \
+	--dbhost="${DB_HOST:-127.0.0.1}" --skip-check --extra-php <<'PHP'
+define( 'WP_DEBUG', true );
+define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_DISPLAY', false );
+PHP
+php -r '$db = new mysqli(getenv("DB_HOST") ?: "127.0.0.1", getenv("DB_USER") ?: "root", getenv("DB_PASSWORD") ?: "root");
+	$db->query("DROP DATABASE IF EXISTS wp_smoke") && $db->query("CREATE DATABASE wp_smoke") || exit(1);'
+wp core install --url="$URL" --title=Smoke --admin_user=admin --admin_password=smoke-test \
+	--admin_email=admin@example.test --skip-email --quiet
+ln -s "$PLUGIN" "$DIR/wp/wp-content/plugins/tyler-captcha"
+wp plugin activate tyler-captcha --quiet
+wp option update users_can_register 1 --quiet
+echo "WordPress $(wp core version), PHP $(php -r 'echo PHP_VERSION;')"
+
+php -S "${URL#http://}" -t "$DIR/wp" >"$DIR/server.log" 2>&1 &
+SERVER=$!
+trap 'kill $SERVER 2>/dev/null || true' EXIT
+for _ in $(seq 50); do curl -fs -o /dev/null "$URL/wp-login.php" && break; sleep 0.2; done
+
+# ---------------------------------------------------------------- not set up: the forms are left alone
+page=$(curl -fs "$URL/wp-login.php")
+grep -qF 'data-tyler-action' <<<"$page" && fail "a form is marked although no key is set"
+
+# ---------------------------------------------------------------- set up: every native form is marked
+wp option update tyler_captcha '{"site_key":"tk_pub_smoke","secret":"tk_sec_smoke","forms":["login","signup","password_reset","comment"]}' --format=json --quiet
+page=$(curl -fs "$URL/wp-login.php")
+contains "$page" '"data-tyler-action":"login"' "login form not marked"
+contains "$page" 'js.tylercaptcha.com/v1/api.js' "client script not loaded"
+contains "$page" 'data-sitekey="tk_pub_smoke"' "site key missing on the script tag"
+contains "$(curl -fs "$URL/wp-login.php?action=register")" '"data-tyler-action":"signup"' "registration form not marked"
+contains "$(curl -fs "$URL/wp-login.php?action=lostpassword")" '"data-tyler-action":"password_reset"' "lost password form not marked"
+
+# ---------------------------------------------------------------- login without a token
+login() {
+	rm -f "$JAR"
+	curl -fs -c "$JAR" -o /dev/null "$URL/wp-login.php"   # the test cookie
+	curl -s -b "$JAR" -c "$JAR" -o "$DIR/login.html" -w '%{http_code}' \
+		--data-urlencode log=admin --data-urlencode pwd=smoke-test --data-urlencode testcookie=1 \
+		--data-urlencode redirect_to="$URL/wp-admin/" "$URL/wp-login.php"
+}
+# Protection on for this form: refused, with the neutral message
+wp option update tyler_captcha_enforced '{"login":true}' --format=json --quiet
+status=$(login)
+[ "$status" = 200 ] || fail "login without token while protected: HTTP $status, expected the form again"
+contains "$(cat "$DIR/login.html")" 'could not be verified' "no refusal message"
+grep -q 'wordpress_logged_in' "$JAR" && fail "logged in without a token while protected"
+# Observation: let through
+wp option update tyler_captcha_enforced '{"login":false}' --format=json --quiet
+status=$(login)
+[ "$status" = 302 ] || fail "login in observation: HTTP $status, expected a redirection"
+grep -q 'wordpress_logged_in' "$JAR" || fail "not logged in during observation"
+
+# ---------------------------------------------------------------- administration
+for page in tyler-captcha tyler-captcha-settings; do
+	html=$(curl -fs -b "$JAR" "$URL/wp-admin/admin.php?page=$page")
+	contains "$html" 'tyler-header' "admin page $page not rendered"
+done
+contains "$(curl -fs -b "$JAR" "$URL/wp-admin/admin.php?page=tyler-captcha")" 'tyler-status--watch' "dashboard: observation expected"
+curl -s -b "$JAR" -o /dev/null -w '%{redirect_url}' "$URL/wp-admin/options-general.php?page=tyler-captcha" \
+	| grep -qF 'page=tyler-captcha-settings' || fail "the old settings address does not redirect"
+
+# ---------------------------------------------------------------- no PHP notice from the plugin
+log="$DIR/wp/wp-content/debug.log"
+if [ -f "$log" ] && grep -F 'plugins/tyler-captcha' "$log"; then
+	fail "PHP notices or errors from the plugin (above)"
+fi
+echo "OK: WordPress $(wp core version) on PHP $(php -r 'echo PHP_VERSION;')"

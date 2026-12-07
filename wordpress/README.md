@@ -1,5 +1,7 @@
 # Tyler Captcha pour WordPress
 
+[![WordPress](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml/badge.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml) [![WordPress tested](https://img.shields.io/badge/WordPress%20tested-6.5%20%E2%80%93%207.1-21759b)](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml) [![PHP tested](https://img.shields.io/badge/PHP%20tested-7.4%20%E2%80%93%208.6-777bb4)](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml) [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](https://github.com/tylercaptcha/integrations/blob/main/wordpress/LICENSE)
+
 Protège les formulaires natifs de WordPress : connexion, inscription, mot de passe oublié et commentaires.
 WordPress 6.5 et PHP 7.4 au minimum.
 

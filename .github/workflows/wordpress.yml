@@ -1,0 +1,51 @@
+# The WordPress plugin in real WordPress installs: oldest supported versions, a middle one, the latest.
+# When the matrix changes, update the badges of wordpress/README.md and the README.md at the root.
+name: WordPress
+on:
+  push:
+    branches: [main]
+    paths: ["wordpress/**", ".github/workflows/wordpress.yml"]
+  pull_request:
+    paths: ["wordpress/**", ".github/workflows/wordpress.yml"]
+  schedule:
+    - cron: "17 5 * * 1"   # every Monday: does a new WordPress release break the plugin?
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: WordPress ${{ matrix.wp }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { wp: "6.5", php: "7.4" }      # the minimums announced by the plugin
+          - { wp: "6.9", php: "8.2" }      # last 6.x
+          - { wp: "7.1", php: "8.4" }      # latest release when the matrix was written
+          - { wp: "latest", php: "8.6" }   # whatever WordPress publishes next, on the newest PHP
+    services:
+      db:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=3s --health-retries=30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          tools: wp-cli
+          coverage: none
+      - run: wordpress/tests/smoke.sh
+        env:
+          WP_VERSION: ${{ matrix.wp }}
+          DB_HOST: 127.0.0.1
+          DB_USER: root
+          DB_PASSWORD: root
