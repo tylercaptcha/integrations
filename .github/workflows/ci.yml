@@ -8,6 +8,13 @@ permissions:
   contents: read
 
 jobs:
+  badges:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Badges match the versions and the test matrices
+        run: python3 .github/badges.py --check
+
   php:
     runs-on: ubuntu-latest
     strategy:

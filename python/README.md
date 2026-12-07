@@ -1,6 +1,6 @@
 # Tyler Captcha for Python
 
-[![CI](https://github.com/tylercaptcha/integrations/actions/workflows/ci.yml/badge.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/tyler-captcha)](https://pypi.org/project/tyler-captcha/) [![Python tested](https://img.shields.io/badge/Python%20tested-3.11%20to%203.15-3776ab)](https://github.com/tylercaptcha/integrations/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/tylercaptcha/integrations/blob/main/python/LICENSE)
+[![CI](https://github.com/tylercaptcha/integrations/actions/workflows/ci.yml/badge.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/ci.yml) [![PyPI](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/python-version.svg)](https://pypi.org/project/tyler-captcha/) [![Python tested](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/python-tested.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/ci.yml) [![License: MIT](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/license-mit.svg)](https://github.com/tylercaptcha/integrations/blob/main/python/LICENSE)
 
 Server-side verification for [Tyler Captcha](https://tylercaptcha.com/). Python 3.11+, asyncio (httpx).
 

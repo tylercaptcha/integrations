@@ -1,5 +1,5 @@
 # The WordPress plugin in real WordPress installs: oldest supported versions, a middle one, the latest.
-# When the matrix changes, update the badges of wordpress/README.md and the README.md at the root.
+# The badges of the READMEs follow this matrix: run python3 .github/badges.py after changing it.
 name: WordPress
 on:
   push:
