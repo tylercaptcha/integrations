@@ -8,7 +8,8 @@ WordPress 6.5 et PHP 7.4 au minimum.
 1. Créer l'archive : `cd wordpress && zip -r tyler-captcha.zip tyler-captcha`.
 2. Dans la console Tyler, créer le site et déclarer l'adresse du WordPress dans ses origines.
 3. Dans WordPress : Extensions, Ajouter, Téléverser l'archive, Activer.
-4. Réglages, Tyler Captcha : saisir la clé publique et le secret. Les clés sont contrôlées à l'enregistrement.
+4. Menu Tyler Captcha, Réglages : saisir la clé publique et le secret. Les clés sont contrôlées à l'enregistrement
+   (bouton « Tester la connexion » pour les vérifier sans enregistrer).
 5. Dans la console, « Types de formulaires » : `login` connexion, `signup` inscription, `password_reset` mot de passe
    oublié, `comment` commentaire.
 
@@ -17,6 +18,19 @@ bloqué. La clé publique va avec un secret de production `tk_sec_…` ; les deu
 
 Le site démarre en observation : rien n'est bloqué. La protection s'active dans la console Tyler, sans rien changer
 dans WordPress.
+
+## Administration
+
+Le menu **Tyler Captcha** de la barre latérale a deux pages :
+
+- **Tableau de bord** : l'état de la protection (active, observation, clés de test, quota atteint…) avec l'action à
+  faire, puis une carte par formulaire : interrupteur, mode (protection ou observation) et nombre d'envois acceptés,
+  mis au défi (ou en attente pour les commentaires) et bloqués sur 30 jours. Tant que les clés manquent, il guide la
+  première configuration en trois étapes.
+- **Réglages** : les clés, et une section « Avancé » (constantes de `wp-config.php`, déblocage d'urgence).
+
+Les compteurs sont tenus par l'extension elle-même (`tyler_captcha_stats`, 31 jours) ; ils ne contiennent que des
+nombres.
 
 ## Ce que fait la protection active
 

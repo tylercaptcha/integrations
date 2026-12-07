@@ -3,7 +3,7 @@
  * Plugin Name:       Tyler Captcha
  * Plugin URI:        https://tylercaptcha.com/
  * Description:       Invisible captcha for the login, registration, lost password and comment forms.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * License:           GPL-2.0-or-later
@@ -25,10 +25,14 @@ const OPTION = 'tyler_captcha';
 const ENFORCED = 'tyler_captcha_enforced';
 // Set while Tyler Captcha answers that the monthly quota is reached (forms let through, see quota_reached())
 const QUOTA = 'tyler_captcha_quota';
+// Decisions per day and form, for the dashboard (counts only, the last 31 days)
+const STATS = 'tyler_captcha_stats';
+// Outcome of the last check of the saved keys: valid, invalid, mismatch or unreachable
+const KEYS = 'tyler_captcha_keys';
 
 add_action( 'init', __NAMESPACE__ . '\init' );
 if ( is_admin() ) {
-	require __DIR__ . '/settings.php';
+	require __DIR__ . '/admin.php';
 }
 
 function init() {
@@ -208,7 +212,45 @@ function account( string $login ): string {
 
 /** Decision for this request's form: allow, challenge or block. A token is verified once, so the answer is kept. */
 function verify( string $action, array $details ): string {
-	return verdict( $action ) ?? verdict( $action, decide( $action, $details ) );
+	$known = verdict( $action );
+	if ( null !== $known ) {
+		return $known;
+	}
+	$result = decide( $action, $details );
+	count_decision( $action, $result );
+	return verdict( $action, $result );
+}
+
+/** One more decision in today's counters of this form. */
+function count_decision( string $action, string $result ) {
+	$stats = (array) get_option( STATS, array() );
+	$day   = gmdate( 'Y-m-d' );
+	$stats[ $day ][ $action ] = ( $stats[ $day ][ $action ] ?? array() ) + array( 'allow' => 0, 'challenge' => 0, 'block' => 0 );
+	++$stats[ $day ][ $action ][ $result ];
+	ksort( $stats );
+	update_option( STATS, array_slice( $stats, -31, null, true ), false );
+}
+
+/** @return array<string, array{allow:int, challenge:int, block:int}> decisions per form over the last $days days. */
+function decision_counts( int $days = 30 ): array {
+	$since  = gmdate( 'Y-m-d', time() - ( $days - 1 ) * DAY_IN_SECONDS );
+	$counts = array();
+	foreach ( array_keys( forms() ) as $action ) {
+		$counts[ $action ] = array( 'allow' => 0, 'challenge' => 0, 'block' => 0 );
+	}
+	foreach ( (array) get_option( STATS, array() ) as $day => $forms ) {
+		if ( $day < $since ) {
+			continue;
+		}
+		foreach ( (array) $forms as $action => $numbers ) {
+			foreach ( array( 'allow', 'challenge', 'block' ) as $result ) {
+				if ( isset( $counts[ $action ] ) ) {
+					$counts[ $action ][ $result ] += (int) ( $numbers[ $result ] ?? 0 );
+				}
+			}
+		}
+	}
+	return $counts;
 }
 
 /** Decision already made in this request for a form (null if none); with $set, records it. */
@@ -258,7 +300,7 @@ function decide( string $action, array $details ): string {
 
 /**
  * The site's monthly quota is reached: Tyler Captcha lets every form through, unchecked, until the next month or a
- * change in the console. Remembered for a day, for the notice in the admin (settings.php); the next verified answer
+ * change in the console. Remembered for a day, for the notice in the admin (admin.php); the next verified answer
  * without it clears it. Written only when it changes.
  */
 function quota_reached( bool $reached ) {
@@ -267,6 +309,21 @@ function quota_reached( bool $reached ) {
 	} elseif ( ! $reached && false !== get_transient( QUOTA ) ) {
 		delete_transient( QUOTA );
 	}
+}
+
+/** valid, invalid, mismatch (test key with a production secret, or the reverse), unreachable or missing. */
+function key_state( string $site_key, string $secret ): string {
+	if ( '' === $site_key || '' === $secret ) {
+		return 'missing';
+	}
+	$valid = keys_valid( $site_key, $secret );
+	if ( null === $valid ) {
+		return 'unreachable';
+	}
+	if ( $valid ) {
+		return 'valid';
+	}
+	return ( 0 === strpos( $site_key, 'tk_test_' ) ) !== ( 0 === strpos( $secret, 'tk_sec_test_' ) ) ? 'mismatch' : 'invalid';
 }
 
 /** true or false once Tyler has answered, null if it could not be reached. */
