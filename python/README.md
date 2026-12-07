@@ -1,6 +1,6 @@
 # Tyler Captcha for Python
 
-Server-side verification for [Tyler Captcha](https://tylercaptcha.com/). Python 3.10+, asyncio (httpx).
+Server-side verification for [Tyler Captcha](https://tylercaptcha.com/). Python 3.11+, asyncio (httpx).
 
 ```python
 from tyler_client import API_URL, TylerClient
