@@ -192,7 +192,8 @@ function check_comment() {
 }
 
 function is_login_page_post(): bool {
-	return did_action( 'login_init' ) && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' );
+	return did_action( 'login_init' ) && isset( $_SERVER['REQUEST_METHOD'] )
+		&& 'POST' === sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) );
 }
 
 /** The same message whatever the reason: a bot must not learn why it was refused. */

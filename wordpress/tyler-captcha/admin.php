@@ -25,7 +25,7 @@ add_action( 'admin_menu', function () {
 // dashboard there, as it finds plugin pages by their slug alone)
 add_action( 'admin_init', function () {
 	global $pagenow;
-	if ( 'options-general.php' === $pagenow && PAGE === ( $_GET['page'] ?? '' ) && current_user_can( 'manage_options' ) ) {   // phpcs:ignore WordPress.Security.NonceVerification
+	if ( 'options-general.php' === $pagenow && isset( $_GET['page'] ) && PAGE === sanitize_key( wp_unslash( $_GET['page'] ) ) && current_user_can( 'manage_options' ) ) {   // phpcs:ignore WordPress.Security.NonceVerification
 		wp_safe_redirect( admin_url( 'admin.php?page=' . SETTINGS_PAGE ) );
 		exit;
 	}
