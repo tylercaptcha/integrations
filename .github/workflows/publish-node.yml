@@ -1,0 +1,38 @@
+# Publishes node/ to npm on a node-v* tag, through trusted publishing (OIDC, no token stored here).
+# The package carries a provenance attestation that links it to this workflow run.
+name: Publish Node
+on:
+  push:
+    tags: ["node-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/tyler-captcha
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - name: npm recent enough for trusted publishing
+        run: npm install -g npm@^11.5.1
+      - name: Tag matches package.json version
+        run: |
+          want="${GITHUB_REF_NAME#node-v}"
+          have=$(node -p 'require("./package.json").version')
+          test "$want" = "$have" || { echo "tag $want, package.json $have"; exit 1; }
+      - run: npm ci
+      - run: npm test
+      - run: npm publish
