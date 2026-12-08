@@ -10,7 +10,6 @@ With FastAPI:
     @app.post("/audit")
     async def audit(verdict: Verdict = Depends(require_human)): ...
 """
-from __future__ import annotations
 
 import hashlib
 import logging

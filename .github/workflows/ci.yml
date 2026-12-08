@@ -45,5 +45,5 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install httpx pytest
+      - run: pip install httpx pytest fastapi python-multipart
       - run: pytest -q python/tests
