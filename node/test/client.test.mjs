@@ -33,8 +33,11 @@ test("loginResult, forgetAccount and checkKeys", async () => {
 });
 
 test("timeout: let through, unavailable", async () => {
-  const slow = (url, init) => new Promise((_, reject) =>
-    init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+  // A server that never answers; the timer stands for its socket, which keeps the process alive
+  const slow = (url, init) => new Promise((_, reject) => {
+    const socket = setTimeout(() => {}, 10_000);
+    init.signal.addEventListener("abort", () => { clearTimeout(socket); reject(init.signal.reason); });
+  });
   const logs = [];
   const tyler = new TylerClient("s", { timeout: 50, fetch: slow, logger: (l, m) => logs.push(l) });
   const v = await tyler.verify("a.b", { action: "contact" });
