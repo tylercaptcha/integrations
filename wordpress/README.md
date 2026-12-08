@@ -1,91 +1,90 @@
-# Tyler Captcha pour WordPress
+# Tyler Captcha for WordPress
 
 [![WordPress](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml/badge.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml) [![Plugin version](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/wordpress-version.svg)](https://github.com/tylercaptcha/integrations/tree/main/wordpress) [![WordPress tested](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/wordpress-tested.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml) [![PHP tested](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/wordpress-php-tested.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml) [![License: GPL-2.0-or-later](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/license-gpl.svg)](https://github.com/tylercaptcha/integrations/blob/main/wordpress/LICENSE)
 
-Protège les formulaires natifs de WordPress : connexion, inscription, mot de passe oublié et commentaires.
-WordPress 6.5 et PHP 7.4 au minimum.
+Protects the native WordPress forms: login, registration, lost password and comments. WordPress 6.5 or later,
+PHP 7.4 or later. The listing on the WordPress.org plugin directory comes from
+[`tyler-captcha/readme.txt`](tyler-captcha/readme.txt), which also describes the data sent to Tyler Captcha.
 
-## Installer
+## Install
 
-1. Créer l'archive : `cd wordpress && zip -r tyler-captcha.zip tyler-captcha`.
-2. Dans la console Tyler, créer le site et déclarer l'adresse du WordPress dans ses origines.
-3. Dans WordPress : Extensions, Ajouter, Téléverser l'archive, Activer.
-4. Menu Tyler Captcha, Réglages : saisir la clé publique et le secret. Les clés sont contrôlées à l'enregistrement
-   (bouton « Tester la connexion » pour les vérifier sans enregistrer).
-5. Dans la console, « Types de formulaires » : `login` connexion, `signup` inscription, `password_reset` mot de passe
-   oublié, `comment` commentaire.
+1. In the [Tyler Captcha console](https://console.tylercaptcha.com/console/signup), create a site and add the
+   address of your WordPress to its origins.
+2. In WordPress, install the plugin from Plugins › Add New (or upload a zip of the `tyler-captcha` folder of this
+   repository), then activate it.
+3. In Tyler Captcha › Settings, enter the site key and the secret. The keys are checked when saved; "Test the
+   connection" checks them without saving.
+4. The forms report to the console under these form types: `login`, `signup`, `password_reset`, `comment`.
 
-En préproduction, prendre la clé de test `tk_test_…` avec un secret de test `tk_sec_test_…` : rien n'est jamais
-bloqué. La clé publique va avec un secret de production `tk_sec_…` ; les deux paires ne se mélangent pas.
+On a staging site, use a test key `tk_test_…` with a test secret `tk_sec_test_…`: nothing is ever blocked. A
+production site key goes with a production secret `tk_sec_…`; the two pairs do not mix.
 
-Le site démarre en observation : rien n'est bloqué. La protection s'active dans la console Tyler, sans rien changer
-dans WordPress.
+The site starts in observation: nothing is blocked. The protection is turned on in the Tyler Captcha console, form by
+form, without changing anything in WordPress.
 
 ## Administration
 
-Le menu **Tyler Captcha** de la barre latérale a deux pages :
+The **Tyler Captcha** menu has two pages:
 
-- **Tableau de bord** : l'état de la protection (active, observation, clés de test, quota atteint…) avec l'action à
-  faire, puis une carte par formulaire : interrupteur, mode (protection ou observation) et nombre d'envois acceptés,
-  mis au défi (ou en attente pour les commentaires) et bloqués sur 30 jours. Tant que les clés manquent, il guide la
-  première configuration en trois étapes.
-- **Réglages** : les clés, et une section « Avancé » (constantes de `wp-config.php`, déblocage d'urgence).
+- **Dashboard**: the state of the protection (active, observation, test keys, quota reached…) with what to do next,
+  then a card per form: its switch, its mode (protection or observation) and the number of submissions accepted,
+  challenged (held for moderation, for comments) and blocked over 30 days. Until the keys are set, it guides the
+  first setup in three steps.
+- **Settings**: the keys, and an "Advanced" section (`wp-config.php` constants, emergency switch).
 
-Les compteurs sont tenus par l'extension elle-même (`tyler_captcha_stats`, 31 jours) ; ils ne contiennent que des
-nombres.
+The counters are kept by the plugin itself (`tyler_captcha_stats`, 31 days) and only contain numbers.
 
-## Ce que fait la protection active
+## What the protection does
 
-| Décision | Connexion, inscription, mot de passe oublié | Commentaires |
+| Decision | Login, registration, lost password | Comments |
 |---|---|---|
-| `allow` | passe | passe |
-| `challenge` | refus ; le défi s'ouvre à l'envoi suivant | en attente de modération |
-| `block`, jeton absent ou invalide | refus | dossier indésirables |
-| Tyler injoignable | passe, noté dans le journal PHP | passe, noté dans le journal PHP |
+| `allow` | goes through | goes through |
+| `challenge` | refused; the challenge opens at the next submission | held for moderation |
+| `block`, missing or invalid token | refused | spam folder |
+| Tyler Captcha unreachable | goes through, written to the PHP log | goes through, written to the PHP log |
 
-Sans jeton valide, la réponse de Tyler ne dit pas si la protection est active : l'extension se fie à la dernière
-vérification réussie du même formulaire. Un changement de mode compte donc à partir du premier envoi vérifié.
+Without a valid token, the answer of Tyler Captcha does not say whether the protection is on: the plugin relies on
+the last successful verification of the same form. A change of mode therefore applies from the first verified
+submission.
 
-## Quota du mois atteint
+## Monthly quota reached
 
-Quand le quota de l'offre est dépassé, Tyler Captcha suspend la protection sans casser les formulaires : ils passent
-tous, sans vérification, jusqu'au mois suivant ou à un changement d'offre ou de plafond dans la console. L'extension
-affiche alors un avis rouge sur toutes les pages de l'administration, pour les administrateurs, avec un lien vers la
-console. L'avis disparaît au premier envoi vérifié normalement, ou au bout d'un jour sans nouvel envoi.
+When the quota of the plan is used up, Tyler Captcha suspends the protection without breaking the forms: they all go
+through, unchecked, until the next month or a change of plan or cap in the console. The plugin then shows a red
+notice to administrators on every admin page, with a link to the console. The notice goes away at the first normally
+verified submission, or after a day without submissions.
 
-## Bloqué hors de l'administration
+## Locked out of the administration
 
-Ajouter dans `wp-config.php` : `define('TYLER_DISABLED', true);`
+Add to `wp-config.php`: `define( 'TYLER_DISABLED', true );`
 
-Les clés peuvent aussi y être placées : `TYLER_SITE_KEY` et `TYLER_SECRET`. `TYLER_URL` change l'adresse de l'API (le script est alors chargé depuis elle aussi ; sinon
-depuis `https://js.tylercaptcha.com/v1/api.js`).
+The keys can also be set there: `TYLER_SITE_KEY` and `TYLER_SECRET`. `TYLER_URL` changes the address of the API (the
+script is then loaded from it too; otherwise from `https://js.tylercaptcha.com/v1/api.js`).
 
-## Non couvert
+## Not covered
 
-- **XML-RPC** accepte aussi un mot de passe, sans page donc sans captcha. S'il ne sert pas, le fermer :
-  `add_filter('xmlrpc_enabled', '__return_false');`
-- Contact Form 7, WooCommerce, Elementor et les autres formulaires envoyés en AJAX.
-- L'inscription d'un réseau multisite (`wp-signup.php`) et les commentaires de Jetpack.
+- **XML-RPC** also accepts a password, without any page and so without a captcha. If you do not use it, turn it off:
+  `add_filter( 'xmlrpc_enabled', '__return_false' );`
+- Contact Form 7, WooCommerce, Elementor and other forms sent in AJAX.
+- The registration of a multisite network (`wp-signup.php`) and Jetpack comments.
 
-## Publier sur WordPress.org
+## Development
 
-La fiche du répertoire vient de `tyler-captcha/readme.txt` (en anglais, format WordPress.org) ; ses visuels sont
-dans `.wordpress-org/`.
+- A local WordPress with the plugin mounted read-only:
+  `docker compose -f wordpress/dev/docker-compose.yml up -d`, then http://localhost:8088 (see
+  [`dev/install.php`](dev/install.php) for the admin account).
+- The CI runs [`tests/smoke.sh`](tests/smoke.sh) in real WordPress installs, from the oldest supported versions to
+  the latest.
 
-- **Première soumission**, une seule fois : `cd wordpress && zip -r tyler-captcha.zip tyler-captcha`, à envoyer sur
-  https://wordpress.org/plugins/developers/add/ (compte wordpress.org avec double authentification). Après la
-  revue, définir le mot de passe SVN dans le profil wordpress.org, puis le mettre avec l'identifiant dans les
-  secrets `SVN_USERNAME` et `SVN_PASSWORD` de l'environnement GitHub `wordpress-org`.
-- **Chaque version** : monter `Version:` (en-tête de `tyler-captcha.php`) et `Stable tag:` (readme.txt), ajouter
-  l'entrée du changelog, lancer `python3 .github/badges.py`, commiter, puis pousser le tag `wordpress-vX.Y.Z`.
-  `.github/workflows/publish-wordpress.yml` vérifie que les trois concordent, rejoue le test dans un vrai
-  WordPress, puis publie dans `trunk/` et `tags/X.Y.Z/` du SVN.
+## Releasing
 
-## Licence
+Bump `Version:` in `tyler-captcha/tyler-captcha.php` and `Stable tag:` in `tyler-captcha/readme.txt`, add the
+changelog entry, run `python3 .github/badges.py`, commit, then push a `wordpress-vX.Y.Z` tag.
+[`publish-wordpress.yml`](../.github/workflows/publish-wordpress.yml) checks that the versions match, runs the smoke
+test, then publishes to the WordPress.org SVN. The listing images (icon, banner `banner-1544x500.png` and
+`banner-772x250.png`, `screenshot-N.png` captioned in the readme's `== Screenshots ==`) go in
+[`.wordpress-org/`](.wordpress-org).
 
-GPL-2.0-or-later, comme WordPress l'exige (https://www.gnu.org/licenses/gpl-2.0.html).
+## License
 
-## Essayer en local
-
-`docker compose -f wordpress/dev/docker-compose.yml up -d`, puis http://localhost:8088. Le mot de passe admin est
-écrit dans `wordpress/dev/.credentials` à l'installation (voir `install.php`).
+GPL-2.0-or-later, as WordPress requires (https://www.gnu.org/licenses/gpl-2.0.html).
