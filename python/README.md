@@ -138,21 +138,26 @@ Never show the visitor why they were refused: the same neutral message for every
 
 ## The challenge
 
-When Tyler hesitates (`verdict.action == "challenge"`), offer the one-click challenge instead of refusing. Answer
-HTTP 409 with `{"challenge": true}`: the script opens the challenge and sends the request again with a proof, in the
-`challenge_token` field or the `X-Tyler-Challenge` header. Pass that proof to the verification:
+When Tyler hesitates (`verdict.action == "challenge"`), offer the one-click challenge instead of refusing:
+
+- **Requests sent with `window.tyler.fetch()`**: answer HTTP 409 with `{"challenge": true}`. The script opens the
+  challenge, then sends the request again with a proof in the `X-Tyler-Challenge` header.
+- **HTML forms**: show the form again, with its values and the `data-tyler-challenge` attribute on the `<form>`. On
+  the next submission, the script opens the challenge first, then sends the form with a `challenge_token` field.
+
+Pass the proof to the verification:
 
 ```python
 proof = form.get("challenge_token") or headers.get("X-Tyler-Challenge")
 verdict = await tyler.verify(token, expected_action="contact", challenge_token=proof)
-if verdict.action == "challenge":
+if verdict.action == "challenge":     # sent with window.tyler.fetch(); a form: show it again instead
     return JSONResponse({"challenge": True}, status_code=409)
 if not verdict.ok:
     return JSONResponse({"error": "refused"}, status_code=403)
 ```
 
 With the FastAPI dependency, `allow_challenge=True` lets challenge verdicts through to your route, which answers
-the 409; the dependency already reads the proof.
+the 409 or shows the form again; the dependency already reads the proof.
 
 ## Logins and accounts
 
