@@ -1,6 +1,6 @@
 {
   "name": "tyler-captcha",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Server-side verification for Tyler Captcha, the invisible captcha.",
   "keywords": [
     "captcha",
