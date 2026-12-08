@@ -39,7 +39,7 @@ if (import.meta.main ?? process.argv[1] === new URL(import.meta.url).pathname) {
   let failed = 0;
   for (const c of cases) {
     const problems = await run(c);
-    console.log((problems.length ? "FAIL " : "ok   ") + c.name + (problems.length ? " — " + problems.join("; ") : ""));
+    console.log((problems.length ? "FAIL " : "ok   ") + c.name + (problems.length ? ": " + problems.join("; ") : ""));
     failed += problems.length > 0;
   }
   console.log(failed ? `\n${failed} failed` : `\nall ${cases.length} cases passed`);

@@ -53,7 +53,7 @@ if __name__ == "__main__":
     failed = 0
     for c in CASES:
         p = asyncio.run(run(c))
-        print(("FAIL " if p else "ok   ") + c["name"] + (" — " + "; ".join(p) if p else ""))
+        print(("FAIL " if p else "ok   ") + c["name"] + (": " + "; ".join(p) if p else ""))
         failed += bool(p)
     print(f"\n{failed} failed" if failed else f"\nall {len(CASES)} cases passed")
     sys.exit(1 if failed else 0)
