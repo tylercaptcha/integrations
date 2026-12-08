@@ -1,0 +1,79 @@
+# Publishes wordpress/tyler-captcha to the WordPress.org plugin directory (SVN) on a wordpress-v* tag:
+# the plugin goes to trunk/ and tags/<version>/, the listing images of wordpress/.wordpress-org to assets/.
+# WordPress.org has no trusted publishing: the SVN credentials are secrets of the "wordpress-org" environment
+# (SVN_USERNAME, and SVN_PASSWORD, the SVN password set in the wordpress.org profile, not the login one).
+name: Publish WordPress
+on:
+  push:
+    tags: ["wordpress-v*"]
+
+permissions:
+  contents: read
+
+concurrency: publish-wordpress
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tag matches the plugin header and the readme
+        run: |
+          want="${GITHUB_REF_NAME#wordpress-v}"
+          header=$(sed -n 's/^ \* Version:[[:space:]]*//p' wordpress/tyler-captcha/tyler-captcha.php)
+          stable=$(sed -n 's/^Stable tag:[[:space:]]*//p' wordpress/tyler-captcha/readme.txt)
+          test "$want" = "$header" || { echo "tag $want, plugin header $header"; exit 1; }
+          test "$want" = "$stable" || { echo "tag $want, readme Stable tag $stable"; exit 1; }
+          grep -q "^= $want =" wordpress/tyler-captcha/readme.txt || { echo "no changelog entry for $want"; exit 1; }
+
+  smoke:
+    needs: check
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=3s --health-retries=30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mysqli
+          tools: wp-cli
+          coverage: none
+      - run: wordpress/tests/smoke.sh
+        env:
+          WP_VERSION: latest
+          DB_HOST: 127.0.0.1
+          DB_USER: root
+          DB_PASSWORD: root
+
+  publish:
+    needs: smoke
+    runs-on: ubuntu-latest
+    environment:
+      name: wordpress-org
+      url: https://wordpress.org/plugins/tyler-captcha/
+    steps:
+      - uses: actions/checkout@v5
+      - name: Version from the tag
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#wordpress-v}" >> "$GITHUB_OUTPUT"
+      - name: Install Subversion
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq subversion
+      - name: Deploy to the WordPress.org SVN
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        with:
+          generate-zip: true
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: tyler-captcha
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD_DIR: wordpress/tyler-captcha
+          ASSETS_DIR: wordpress/.wordpress-org

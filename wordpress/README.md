@@ -67,6 +67,20 @@ depuis `https://js.tylercaptcha.com/v1/api.js`).
 - Contact Form 7, WooCommerce, Elementor et les autres formulaires envoyés en AJAX.
 - L'inscription d'un réseau multisite (`wp-signup.php`) et les commentaires de Jetpack.
 
+## Publier sur WordPress.org
+
+La fiche du répertoire vient de `tyler-captcha/readme.txt` (en anglais, format WordPress.org) ; ses visuels sont
+dans `.wordpress-org/`.
+
+- **Première soumission**, une seule fois : `cd wordpress && zip -r tyler-captcha.zip tyler-captcha`, à envoyer sur
+  https://wordpress.org/plugins/developers/add/ (compte wordpress.org avec double authentification). Après la
+  revue, définir le mot de passe SVN dans le profil wordpress.org, puis le mettre avec l'identifiant dans les
+  secrets `SVN_USERNAME` et `SVN_PASSWORD` de l'environnement GitHub `wordpress-org`.
+- **Chaque version** : monter `Version:` (en-tête de `tyler-captcha.php`) et `Stable tag:` (readme.txt), ajouter
+  l'entrée du changelog, lancer `python3 .github/badges.py`, commiter, puis pousser le tag `wordpress-vX.Y.Z`.
+  `.github/workflows/publish-wordpress.yml` vérifie que les trois concordent, rejoue le test dans un vrai
+  WordPress, puis publie dans `trunk/` et `tags/X.Y.Z/` du SVN.
+
 ## Licence
 
 GPL-2.0-or-later, comme WordPress l'exige (https://www.gnu.org/licenses/gpl-2.0.html).
