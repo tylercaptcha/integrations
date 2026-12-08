@@ -1,5 +1,5 @@
 === Tyler Captcha ===
-Contributors: bressiers
+Contributors: tylercaptcha
 Tags: captcha, anti-spam, spam, bot, login
 Requires at least: 6.5
 Tested up to: 7.1
