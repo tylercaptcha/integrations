@@ -5,6 +5,7 @@ answers, and the expected verdict. Each SDK replays it with a fake HTTP transpor
 
 - PHP: `php php/tests/conformance.php`
 - Python: `python python/tests/test_conformance.py`
+- Node.js: `node node/test/conformance.mjs` (after `npm run build` in `node/`)
 
 A rule of the integration guide changes: change it here first, then make every SDK pass.
 

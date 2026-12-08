@@ -47,3 +47,43 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install httpx pytest fastapi python-multipart
       - run: pytest -q python/tests
+
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["22", "24", "26"]
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+      - name: Types against the real Express and Fastify
+        run: npx tsc -p test/tsconfig.json
+      - name: require() from CommonJS
+        run: node -e "require('./dist/index.js').TylerClient"
+
+  node-runtimes:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: oven-sh/setup-bun@v2
+      - run: npm ci && npm run build
+      - name: Conformance on Deno
+        run: deno run --allow-read test/conformance.mjs
+      - name: Conformance on Bun
+        run: bun test/conformance.mjs

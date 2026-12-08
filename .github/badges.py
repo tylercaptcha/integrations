@@ -3,7 +3,8 @@
 GitHub shows README images through its image proxy, which often fails to fetch shields.io in time: the badges were
 broken one page load out of two. These are plain SVG files served from this repository instead, and they say only
 what the repository holds:
-- the version of each package: php/src/Client.php (VERSION), python/pyproject.toml, the plugin header;
+- the version of each package: php/src/Client.php (VERSION), python/pyproject.toml, node/package.json, the plugin
+  header;
 - the versions tested: the matrices of .github/workflows/ci.yml and wordpress.yml.
 
     python3 .github/badges.py           # writes the badges
@@ -12,6 +13,7 @@ what the repository holds:
 from __future__ import annotations
 
 import html
+import json
 import re
 import sys
 import tomllib
@@ -65,6 +67,7 @@ def matrix(workflow: str, key: str) -> list[str]:
 def badges() -> dict[str, str]:
     php = re.search(r"VERSION = '([^']+)'", (ROOT / "php/src/Client.php").read_text()).group(1)
     python = tomllib.loads((ROOT / "python/pyproject.toml").read_text())["project"]["version"]
+    node = json.loads((ROOT / "node/package.json").read_text())["version"]
     plugin = re.search(r"^ \* Version:\s+(\S+)", (ROOT / "wordpress/tyler-captcha/tyler-captcha.php").read_text(),
                        re.M).group(1)
     return {
@@ -72,6 +75,8 @@ def badges() -> dict[str, str]:
         "php-tested": badge("PHP tested", versions(matrix("ci.yml", "php")), "#777bb4"),
         "python-version": badge("pypi", f"v{python}", "#f28d1a"),
         "python-tested": badge("Python tested", versions(matrix("ci.yml", "python")), "#3776ab"),
+        "node-version": badge("npm", f"v{node}", "#cb3837"),
+        "node-tested": badge("Node.js tested", versions(matrix("ci.yml", "node")), "#417e38"),
         "wordpress-version": badge("plugin", f"v{plugin}", "#f28d1a"),
         "wordpress-tested": badge("WordPress tested", versions(matrix("wordpress.yml", "wp")), "#21759b"),
         "wordpress-php-tested": badge("PHP tested", versions(matrix("wordpress.yml", "php")), "#777bb4"),
