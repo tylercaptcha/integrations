@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Tyler Captcha
- * Plugin URI:        https://tylercaptcha.com/
+ * Plugin URI:        https://tylercaptcha.com/en/integrations/
  * Description:       Invisible captcha for the login, registration, lost password and comment forms.
  * Version:           0.2.0
  * Requires at least: 6.5
