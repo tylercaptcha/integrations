@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tyler-captcha"
-version = "0.2.0"
+version = "0.2.1"
 description = "Server-side verification for Tyler Captcha, the invisible captcha."
 readme = "README.md"
 license = "MIT"
