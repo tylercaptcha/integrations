@@ -24,7 +24,7 @@ jobs:
         include:
           - { wp: "6.5", php: "7.4" }      # the minimums announced by the plugin
           - { wp: "6.9", php: "8.2" }      # last 6.x
-          - { wp: "7.1", php: "8.4" }      # latest release when the matrix was written
+          - { wp: "7.2", php: "8.4" }      # latest release when the matrix was written
           - { wp: "latest", php: "8.6" }   # whatever WordPress publishes next, on the newest PHP
     services:
       db:
