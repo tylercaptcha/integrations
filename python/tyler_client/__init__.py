@@ -181,8 +181,13 @@ class TylerClient:
     def dependency(self, *, action: str | None = None, subject_field: str | None = None,
                    allow_challenge: bool = False, send_remote_ip: bool = False,
                    on_reject: Callable[[Verdict], Exception] | None = None) -> Callable[..., Awaitable[Verdict]]:
-        """FastAPI dependency: reads the token (form field, JSON or X-Tyler-Token header), verifies it,
-        and raises HTTPException 403 if the visitor is not deemed human."""
+        """FastAPI dependency: reads the token (form field, JSON or X-Tyler-Token header) and verifies it.
+
+        Refusals get HTTP 403 {"detail": "refused"}, the same for every cause (block, challenge, missing or
+        refused token): never tell the visitor why. allow_challenge=True hands challenge verdicts to the route,
+        which answers 409 {"challenge": true} (window.tyler.fetch()) or shows the form again.
+        send_remote_ip sends request.client.host: only when it is the visitor's real address, which behind a
+        reverse proxy needs uvicorn --proxy-headers --forwarded-allow-ips=<proxy address>."""
         from fastapi import HTTPException, Request  # local import: FastAPI stays optional
 
         async def _dep(request: Request) -> Verdict:
@@ -209,6 +214,5 @@ class TylerClient:
                                         challenge_token=challenge if isinstance(challenge, str) else None)
             if verdict.ok or (allow_challenge and verdict.action == "challenge"):
                 return verdict
-            raise (on_reject(verdict) if on_reject else HTTPException(403, {"error": "bot_suspected",
-                                                                            "action": verdict.action}))
+            raise on_reject(verdict) if on_reject else HTTPException(403, "refused")
         return _dep
