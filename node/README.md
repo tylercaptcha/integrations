@@ -25,15 +25,22 @@ The page loads the script and marks the form (see the [integration guide](https:
 The script adds a `tyler_token` field to the form when it is sent. Requests sent in JavaScript use
 `window.tyler.fetch("contact", url, init)`, which adds the `X-Tyler-Token` header (or ask for a token with
 `await window.tyler.getToken("contact")`, one per request). Keep `async`: with `defer`, the page's other scripts would
-wait for Tyler's. As the script may not have arrived when your code runs, reach `window.tyler` through `tylerReady()`:
+wait for Tyler's. Do not put `data-tyler` on a form your code sends itself: use `window.tyler.fetch` or
+`getToken` instead. As the script may not have arrived when your code runs, reach `window.tyler` through
+`tylerReady()`:
 
 ```js
-// Resolves with window.tyler once the script is there; rejected after 10 s (blocked, unreachable)
+// Resolves with window.tyler once the script is there; rejected if it failed (blocked, unreachable) or after 10 s
 function tylerReady(ms = 10000) {
   if (window.tyler) return Promise.resolve(window.tyler);
   return new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error("Tyler unavailable")), ms);
+    const fail = () => { clearTimeout(t); reject(new Error("Tyler unavailable")); };
+    const failed = () => !window.tyler && document.querySelector('script[src*="/v1/api.js"]');
+    const t = setTimeout(fail, ms);
     document.addEventListener("tyler:ready", () => { clearTimeout(t); resolve(window.tyler); }, { once: true });
+    // An async script holds back the load event: page loaded without window.tyler, the script failed
+    if (document.readyState === "complete") { if (failed()) fail(); }
+    else window.addEventListener("load", () => { if (failed()) fail(); }, { once: true });
   });
 }
 ```
