@@ -61,10 +61,13 @@ async def contact(verdict: Verdict = Depends(require_human)):
     ...  # only reached when the visitor is allowed
 ```
 
-`subject_field` names the field of the request whose value is sent as `subject`. Reading HTML form posts needs
+Every refusal gets the same answer, HTTP 403 `{"detail": "refused"}`, whatever its cause: the visitor never learns
+why. `subject_field` names the field of the request whose value is sent as `subject`. Reading HTML form posts needs
 `python-multipart`, as for any FastAPI form. Other options: `on_reject=lambda verdict: MyError()` raises your own
-exception instead of the 403; `allow_challenge=True` hands you the verdicts that ask for a challenge (see
-[the challenge](#the-challenge)); `send_remote_ip=True` sends the visitor's address.
+exception instead of the 403 (keep its message neutral too); `allow_challenge=True` hands you the verdicts that ask
+for a challenge (see [the challenge](#the-challenge)); `send_remote_ip=True` sends `request.client.host`, only
+when it is the visitor's real address: behind a reverse proxy, start uvicorn with `--proxy-headers
+--forwarded-allow-ips=<proxy address>`, otherwise it is the proxy's address.
 
 ## Django
 

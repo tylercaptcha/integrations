@@ -57,6 +57,22 @@ def test_refused_and_missing_token_answer_403():
     assert len(calls) == 1                 # a missing token never reaches Tyler
 
 
+def test_every_refusal_gets_the_same_neutral_answer():
+    client, _ = make_app()
+    answers = [client.post("/contact", data=data) for data in
+               ({"tyler_token": "bad.x"}, {"tyler_token": "hmm.x"}, {}, {"tyler_token": "not a token"})]
+    assert {(r.status_code, r.text) for r in answers} == {(403, '{"detail":"refused"}')}
+
+
+def test_remote_ip_only_on_request():
+    client, calls = make_app()
+    client.post("/contact", data={"tyler_token": "good.x"})
+    assert "remote_ip" not in calls[-1]
+    client, calls = make_app(send_remote_ip=True)
+    client.post("/contact", data={"tyler_token": "good.x"})
+    assert calls[-1]["remote_ip"] == "testclient"
+
+
 def test_challenge():
     client, _ = make_app()
     assert client.post("/contact", data={"tyler_token": "hmm.x"}).status_code == 403
