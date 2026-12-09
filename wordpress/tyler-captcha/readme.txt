@@ -12,7 +12,9 @@ Invisible captcha for the login, registration, lost password and comment forms. 
 
 == Description ==
 
-Tyler Captcha protects the native WordPress forms against bots, without asking your visitors anything: no image to click, no puzzle, no checkbox. Each submission is checked on your server before WordPress handles it.
+Tyler Captcha protects the native WordPress forms against bots. The check is invisible: no image to pick, no puzzle, no checkbox. Each submission is checked on your server before WordPress handles it.
+
+One exception: when the protection is on and a submission looks doubtful, the form comes back with an error message, what the visitor typed is kept, and the next submission asks for a single click to confirm. Most visitors never see it.
 
 **Protected forms**
 

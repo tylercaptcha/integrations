@@ -1,0 +1,270 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Tyler Captcha\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+"X-Domain: tyler-captcha\n"
+
+msgid "Login"
+msgstr "Connexion"
+
+msgid "Registration"
+msgstr "Inscription"
+
+msgid "Lost password"
+msgstr "Mot de passe oublié"
+
+msgid "Comments"
+msgstr "Commentaires"
+
+msgid "<strong>Error:</strong> Your request could not be verified. Please try again."
+msgstr "<strong>Erreur :</strong> votre envoi n’a pas pu être vérifié. Réessayez."
+
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+msgid "Settings"
+msgstr "Réglages"
+
+msgid "Checking…"
+msgstr "Vérification…"
+
+msgid "The check could not be run. Reload the page and try again."
+msgstr "La vérification n’a pas pu être lancée. Rechargez la page et réessayez."
+
+msgid "Show"
+msgstr "Afficher"
+
+msgid "Hide"
+msgstr "Masquer"
+
+msgid "Copied"
+msgstr "Copié"
+
+msgid "Tyler Captcha: the monthly verification quota is reached. Protection is suspended until the end of the month: the forms are let through without being checked. Change plan or raise the spending cap in the console."
+msgstr "Tyler Captcha : le quota mensuel de vérifications est atteint. La protection est suspendue jusqu’à la fin du mois : les formulaires passent sans être vérifiés. Changez d’offre ou relevez le plafond de dépenses dans la console."
+
+msgid "Open the console"
+msgstr "Ouvrir la console"
+
+msgid "Forms saved."
+msgstr "Formulaires enregistrés."
+
+msgid "Settings saved, keys recognized by Tyler."
+msgstr "Réglages enregistrés, clés reconnues par Tyler."
+
+msgid "Connected: Tyler recognizes these keys."
+msgstr "Connecté : Tyler reconnaît ces clés."
+
+msgid "The test key goes with a test secret (tk_sec_test_…), the public key with a production secret (tk_sec_…): the forms are not protected."
+msgstr "La clé de test va avec un secret de test (tk_sec_test_…), la clé publique avec un secret de production (tk_sec_…) : les formulaires ne sont pas protégés."
+
+msgid "Tyler does not recognize these keys: the forms are not protected."
+msgstr "Tyler ne reconnaît pas ces clés : les formulaires ne sont pas protégés."
+
+msgid "Tyler could not be reached: the keys were saved without being checked."
+msgstr "Tyler est injoignable : les clés ont été enregistrées sans être contrôlées."
+
+msgid "Enter the site key and the secret."
+msgstr "Saisissez la clé publique et le secret."
+
+msgid "Turned off"
+msgstr "Désactivé"
+
+msgid "TYLER_DISABLED is set in wp-config.php: no form is checked. Remove it to turn the protection back on."
+msgstr "TYLER_DISABLED est défini dans wp-config.php : aucun formulaire n’est vérifié. Retirez-le pour réactiver la protection."
+
+msgid "Not set up yet"
+msgstr "Pas encore configuré"
+
+msgid "Three steps and your forms are protected."
+msgstr "Trois étapes, et vos formulaires sont protégés."
+
+msgid "Keys refused"
+msgstr "Clés refusées"
+
+msgid "Check the keys"
+msgstr "Vérifier les clés"
+
+msgid "Monthly quota reached"
+msgstr "Quota du mois atteint"
+
+msgid "Protection is suspended until the end of the month: the forms are let through without being checked. Change plan or raise the spending cap in the console."
+msgstr "La protection est suspendue jusqu’à la fin du mois : les formulaires passent sans être vérifiés. Changez d’offre ou relevez le plafond de dépenses dans la console."
+
+msgid "No form protected"
+msgstr "Aucun formulaire protégé"
+
+msgid "Turn on at least one form below."
+msgstr "Activez au moins un formulaire ci-dessous."
+
+msgid "Test keys"
+msgstr "Clés de test"
+
+msgid "Nothing is ever blocked with the test key. Use the public key and its production secret on the live site."
+msgstr "Rien n’est jamais bloqué avec la clé de test. Sur le site en ligne, utilisez la clé publique et son secret de production."
+
+msgid "Protection on"
+msgstr "Protection active"
+
+msgid "Bots are stopped on every protected form."
+msgstr "Les robots sont arrêtés sur tous les formulaires protégés."
+
+msgid "Bots are stopped on the forms marked “Protection”. The others are in observation."
+msgstr "Les robots sont arrêtés sur les formulaires marqués « Protection ». Les autres sont en observation."
+
+msgid "Observation"
+msgstr "Observation"
+
+msgid "Tyler Captcha checks every submission but blocks nothing yet. Turn the protection on in the console when you are ready."
+msgstr "Tyler Captcha vérifie chaque envoi mais ne bloque encore rien. Activez la protection dans la console quand vous êtes prêt."
+
+msgid "Waiting for a first submission"
+msgstr "En attente d’un premier envoi"
+
+msgid "The keys are in place. The state of each form shows up here after its first submission."
+msgstr "Les clés sont en place. L’état de chaque formulaire s’affiche ici après son premier envoi."
+
+msgid "Documentation"
+msgstr "Documentation"
+
+msgid "Console"
+msgstr "Console"
+
+msgid "Create the site in the console"
+msgstr "Créez le site dans la console"
+
+msgid "Free up to 2,000 verifications a month, no card needed. Declare this address in the origins of the site:"
+msgstr "Gratuit jusqu’à 2 000 vérifications par mois, sans carte bancaire. Déclarez cette adresse dans les origines du site :"
+
+msgid "Copy"
+msgstr "Copier"
+
+msgid "Create an account"
+msgstr "Créer un compte"
+
+msgid "I already have one"
+msgstr "J’en ai déjà un"
+
+msgid "Enter the keys"
+msgstr "Saisissez les clés"
+
+msgid "The site key (tk_pub_…) and the secret (tk_sec_…), shown in the console when the site is created."
+msgstr "La clé publique (tk_pub_…) et le secret (tk_sec_…), affichés dans la console à la création du site."
+
+msgid "Go to the settings"
+msgstr "Aller aux réglages"
+
+msgid "Choose the forms"
+msgstr "Choisissez les formulaires"
+
+msgid "Login, registration, lost password and comments are protected by default. The site starts in observation: nothing is blocked until you turn the protection on in the console."
+msgstr "Connexion, inscription, mot de passe oublié et commentaires sont protégés par défaut. Le site démarre en observation : rien n’est bloqué tant que vous n’activez pas la protection dans la console."
+
+msgid "Forms"
+msgstr "Formulaires"
+
+msgid "last 30 days"
+msgstr "30 derniers jours"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "Waiting for a submission"
+msgstr "En attente d’un envoi"
+
+msgid "Protection"
+msgstr "Protection"
+
+msgid "Protect the form: %s"
+msgstr "Protéger le formulaire : %s"
+
+msgid "Accepted"
+msgstr "Acceptés"
+
+msgid "Held"
+msgstr "En attente"
+
+msgid "Challenged"
+msgstr "Défi"
+
+msgid "Blocked"
+msgstr "Bloqués"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Protection and observation are chosen per form in the console; this page shows the mode at the last verified submission. In observation, submissions are counted but nothing is blocked. Comments held go to moderation, blocked ones to spam: none is lost."
+msgstr "Protection et observation se choisissent par formulaire dans la console ; cette page montre le mode au dernier envoi vérifié. En observation, les envois sont comptés mais rien n’est bloqué. Les commentaires en attente vont en modération, les bloqués en indésirables : aucun n’est perdu."
+
+msgid "Site key, instead of the one saved here."
+msgstr "Clé publique, à la place de celle enregistrée ici."
+
+msgid "Secret, instead of the one saved here (it then stays out of the database)."
+msgstr "Secret, à la place de celui enregistré ici (il reste alors hors de la base de données)."
+
+msgid "Address of the Tyler Captcha API. The script is then loaded from it too."
+msgstr "Adresse de l’API Tyler Captcha. Le script est alors chargé depuis elle aussi."
+
+msgid "true turns the plugin off, for instance if you are locked out of the administration."
+msgstr "true désactive l’extension, par exemple si vous êtes bloqué hors de l’administration."
+
+msgid "Set in wp-config.php"
+msgstr "Défini dans wp-config.php"
+
+msgid "Turned off by TYLER_DISABLED in wp-config.php."
+msgstr "Désactivé par TYLER_DISABLED dans wp-config.php."
+
+msgid "Keys"
+msgstr "Clés"
+
+msgid "In the console, open your site: the site key is shown there, the secret only once, when it is created."
+msgstr "Dans la console, ouvrez votre site : la clé publique y est affichée, le secret une seule fois, à sa création."
+
+msgid "Site key"
+msgstr "Clé publique"
+
+msgid "Public: it is in the pages. For a staging site, the test key tk_test_… never blocks anything."
+msgstr "Publique : elle figure dans les pages. Pour un site de préproduction, la clé de test tk_test_… ne bloque jamais rien."
+
+msgid "Secret"
+msgstr "Secret"
+
+msgid "Saved. Leave empty to keep it."
+msgstr "Enregistré. Laissez vide pour le garder."
+
+msgid "Private: it stays on the server and is never shown again here."
+msgstr "Privé : il reste sur le serveur et n’est plus jamais affiché ici."
+
+msgid "Check the connection"
+msgstr "Tester la connexion"
+
+msgid "Advanced"
+msgstr "Avancé"
+
+msgid "These constants are optional; they go in wp-config.php and take precedence over this page."
+msgstr "Ces constantes sont facultatives ; elles se placent dans wp-config.php et l’emportent sur cette page."
+
+msgid "Constant"
+msgstr "Constante"
+
+msgid "Use"
+msgstr "Rôle"
+
+msgid "Here"
+msgstr "Ici"
+
+msgid "set"
+msgstr "définie"
+
+msgid "API address:"
+msgstr "Adresse de l’API :"
+
+msgid "Locked out of the administration?"
+msgstr "Bloqué hors de l’administration ?"
+
+msgid "Add this line to wp-config.php, log in, then remove it:"
+msgstr "Ajoutez cette ligne dans wp-config.php, connectez-vous, puis retirez-la :"

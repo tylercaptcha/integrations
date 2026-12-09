@@ -11,7 +11,6 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       tyler-captcha
- * Domain Path:       /languages
  *
  * Constants, all optional, for wp-config.php:
  *   TYLER_DISABLED   true turns the plugin off (locked out of the admin)
@@ -39,7 +38,6 @@ if ( is_admin() ) {
 }
 
 function init() {
-	load_plugin_textdomain( 'tyler-captcha', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 	if ( ( defined( 'TYLER_DISABLED' ) && TYLER_DISABLED ) || ! site_key() || ! secret() ) {
 		return;
 	}
@@ -356,8 +354,8 @@ function call( string $path, array $body ): array {
 }
 
 function posted( string $name ): string {
-	$value = $_POST[ $name ] ?? '';   // phpcs:ignore WordPress.Security
-	return is_string( $value ) ? wp_unslash( $value ) : '';
+	// phpcs:ignore WordPress.Security.NonceVerification -- login, registration and comment forms carry no nonce
+	return isset( $_POST[ $name ] ) && is_string( $_POST[ $name ] ) ? sanitize_text_field( wp_unslash( $_POST[ $name ] ) ) : '';
 }
 
 /** A malformed token counts as missing: an error it would cause at Tyler must not pass for an outage. */

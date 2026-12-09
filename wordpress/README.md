@@ -76,6 +76,12 @@ script is then loaded from it too; otherwise from `https://js.tylercaptcha.com/v
 - The CI runs [`tests/smoke.sh`](tests/smoke.sh) in real WordPress installs, from the oldest supported versions to
   the latest.
 
+## Translations
+
+Translations are served by [translate.wordpress.org](https://translate.wordpress.org/projects/wp-plugins/tyler-captcha/),
+not shipped in the plugin. The French one is kept in
+[`translations/tyler-captcha-fr_FR.po`](translations/tyler-captcha-fr_FR.po), to import there.
+
 ## Releasing
 
 Bump `Version:` in `tyler-captcha/tyler-captcha.php` and `Stable tag:` in `tyler-captcha/readme.txt`, add the
