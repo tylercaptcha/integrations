@@ -3,7 +3,7 @@
  * Plugin Name:       Tyler Captcha
  * Plugin URI:        https://tylercaptcha.com/en/integrations/
  * Description:       Invisible captcha for the login, registration, lost password and comment forms.
- * Version:           0.2.0
+ * Version:           0.2.1
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Tyler Captcha
@@ -103,11 +103,14 @@ function form_enabled( string $action ): bool {
 // ------------------------------------------------------------------ page
 
 /**
+ * async, not defer: a deferred script holds back the page's other deferred scripts and DOMContentLoaded, so a slow
+ * Tyler would freeze the page. t.js waits for the DOM itself, and these markers run while the page is parsed.
+ *
  * Script printed inside a form to mark it for t.js: WordPress has no hook on the attributes of its <form> tags.
  * After a "challenge" decision, data-tyler-challenge makes t.js open the challenge at the next submission.
  */
 function form_marker( string $action ): string {
-	wp_enqueue_script( 'tyler-captcha', script_url(), array(), null, array( 'in_footer' => true, 'strategy' => 'defer' ) );   // phpcs:ignore WordPress.WP.EnqueuedResourceParameters
+	wp_enqueue_script( 'tyler-captcha', script_url(), array(), null, array( 'in_footer' => true, 'strategy' => 'async' ) );   // phpcs:ignore WordPress.WP.EnqueuedResourceParameters
 	$attributes = array( 'data-tyler' => '', 'data-tyler-action' => $action );
 	if ( 'challenge' === verdict( $action ) ) {
 		$attributes['data-tyler-challenge'] = '';
