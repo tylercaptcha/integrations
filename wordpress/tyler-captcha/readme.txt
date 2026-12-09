@@ -4,7 +4,7 @@ Tags: captcha, anti-spam, spam, bot, login
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,6 +96,9 @@ Yes. The script is marked so that optimization plugins (such as Cloudflare Rocke
 The plugin is free and open source. Tyler Captcha is free up to 2,000 verifications a month, without a credit card; see [the pricing](https://tylercaptcha.com/en/pricing/).
 
 == Changelog ==
+
+= 0.2.1 =
+* The Tyler Captcha script now loads with async: if Tyler is slow to answer, your pages no longer wait for it.
 
 = 0.2.0 =
 * New administration: a Tyler Captcha menu with a dashboard and a settings page.

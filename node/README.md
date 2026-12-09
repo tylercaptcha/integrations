@@ -18,13 +18,25 @@ Ready-made integrations: [Express](#express), [Fastify](#fastify), and any frame
 The page loads the script and marks the form (see the [integration guide](https://tylercaptcha.com/docs/)):
 
 ```html
-<script src="https://js.tylercaptcha.com/v1/api.js" data-sitekey="tk_pub_…" defer></script>
+<script src="https://js.tylercaptcha.com/v1/api.js" data-sitekey="tk_pub_…" async></script>
 <form method="post" action="/contact" data-tyler data-tyler-action="contact">…</form>
 ```
 
 The script adds a `tyler_token` field to the form when it is sent. Requests sent in JavaScript use
 `window.tyler.fetch("contact", url, init)`, which adds the `X-Tyler-Token` header (or ask for a token with
-`await window.tyler.getToken("contact")`, one per request).
+`await window.tyler.getToken("contact")`, one per request). Keep `async`: with `defer`, the page's other scripts would
+wait for Tyler's. As the script may not have arrived when your code runs, reach `window.tyler` through `tylerReady()`:
+
+```js
+// Resolves with window.tyler once the script is there; rejected after 10 s (blocked, unreachable)
+function tylerReady(ms = 10000) {
+  if (window.tyler) return Promise.resolve(window.tyler);
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("Tyler unavailable")), ms);
+    document.addEventListener("tyler:ready", () => { clearTimeout(t); resolve(window.tyler); }, { once: true });
+  });
+}
+```
 
 Create the client once, at startup:
 
@@ -98,7 +110,11 @@ With a Server Action, ask for the token in the browser and send it with the form
 import { sendContact } from "./actions";
 
 async function submit(formData: FormData) {
-  formData.set("tyler_token", await (window as any).tyler.getToken("contact"));
+  // tylerReady(): see "The page"; script blocked or unreachable: no token, the server decides
+  const token = await tylerReady().then((tyler: any) => tyler.getToken("contact")).catch((e: Error) =>
+    e.name === "TylerChallengeClosed" ? null : "");
+  if (token === null) return;   // the visitor closed the challenge: nothing is sent
+  formData.set("tyler_token", token);
   await sendContact(formData);
 }
 // <form action={submit}>…</form>

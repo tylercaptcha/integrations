@@ -46,6 +46,10 @@ page=$(curl -fs "$URL/wp-login.php")
 contains "$page" '"data-tyler-action":"login"' "login form not marked"
 contains "$page" 'js.tylercaptcha.com/v1/api.js' "client script not loaded"
 contains "$page" 'data-sitekey="tk_pub_smoke"' "site key missing on the script tag"
+# async, never defer: a deferred script would hold back the page's other scripts while Tyler is slow
+tag=$(grep -oE '<script[^>]*v1/api\.js[^>]*>' <<<"$page" | head -n1)
+contains "$tag" ' async' "client script not loaded with async"
+grep -q ' defer' <<<"$tag" && fail "client script loaded with defer: $tag"
 contains "$(curl -fs "$URL/wp-login.php?action=register")" '"data-tyler-action":"signup"' "registration form not marked"
 contains "$(curl -fs "$URL/wp-login.php?action=lostpassword")" '"data-tyler-action":"password_reset"' "lost password form not marked"
 
