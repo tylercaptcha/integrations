@@ -118,7 +118,7 @@ function sanitize_settings( $input ): array {
 		);
 		update_option( KEYS, $state, false );
 		list( $type, $message ) = key_message( $state );
-		add_settings_error( OPTION, 'keys', 'valid' === $state ? __( 'Settings saved, keys recognized by Tyler.', 'tyler-captcha' ) : $message, $type );
+		add_settings_error( OPTION, 'keys', 'valid' === $state ? __( 'Settings saved, keys recognized by Tyler Captcha.', 'tyler-captcha' ) : $message, $type );
 	}
 	return $saved = array(
 		'site_key' => $new['site_key'],
@@ -132,13 +132,13 @@ function sanitize_settings( $input ): array {
 function key_message( string $state ): array {
 	switch ( $state ) {
 		case 'valid':
-			return array( 'success', __( 'Connected: Tyler recognizes these keys.', 'tyler-captcha' ) );
+			return array( 'success', __( 'Connected: Tyler Captcha recognizes these keys.', 'tyler-captcha' ) );
 		case 'mismatch':
 			return array( 'error', __( 'The test key goes with a test secret (tk_sec_test_…), the public key with a production secret (tk_sec_…): the forms are not protected.', 'tyler-captcha' ) );
 		case 'invalid':
-			return array( 'error', __( 'Tyler does not recognize these keys: the forms are not protected.', 'tyler-captcha' ) );
+			return array( 'error', __( 'Tyler Captcha does not recognize these keys: the forms are not protected.', 'tyler-captcha' ) );
 		case 'unreachable':
-			return array( 'warning', __( 'Tyler could not be reached: the keys were saved without being checked.', 'tyler-captcha' ) );
+			return array( 'warning', __( 'Tyler Captcha could not be reached: the keys were saved without being checked.', 'tyler-captcha' ) );
 		default:
 			return array( 'error', __( 'Enter the site key and the secret.', 'tyler-captcha' ) );
 	}
