@@ -8,6 +8,21 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 "X-Domain: tyler-captcha\n"
 
+msgid "Tyler Captcha"
+msgstr "Tyler Captcha"
+
+msgid "https://tylercaptcha.com/en/integrations/"
+msgstr "https://tylercaptcha.com/integrations/"
+
+msgid "Invisible captcha for the login, registration, lost password and comment forms."
+msgstr "Captcha invisible pour les formulaires de connexion, d’inscription, de mot de passe oublié et de commentaire."
+
+msgid "Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7."
+msgstr "Captcha invisible pour les formulaires de connexion, d’inscription, de mot de passe oublié et de commentaire, et pour Contact Form 7."
+
+msgid "https://tylercaptcha.com/"
+msgstr "https://tylercaptcha.com/"
+
 msgid "Login"
 msgstr "Connexion"
 
@@ -53,20 +68,20 @@ msgstr "Ouvrir la console"
 msgid "Forms saved."
 msgstr "Formulaires enregistrés."
 
-msgid "Settings saved, keys recognized by Tyler."
-msgstr "Réglages enregistrés, clés reconnues par Tyler."
+msgid "Settings saved, keys recognized by Tyler Captcha."
+msgstr "Réglages enregistrés, clés reconnues par Tyler Captcha."
 
-msgid "Connected: Tyler recognizes these keys."
-msgstr "Connecté : Tyler reconnaît ces clés."
+msgid "Connected: Tyler Captcha recognizes these keys."
+msgstr "Connecté : Tyler Captcha reconnaît ces clés."
 
 msgid "The test key goes with a test secret (tk_sec_test_…), the public key with a production secret (tk_sec_…): the forms are not protected."
 msgstr "La clé de test va avec un secret de test (tk_sec_test_…), la clé publique avec un secret de production (tk_sec_…) : les formulaires ne sont pas protégés."
 
-msgid "Tyler does not recognize these keys: the forms are not protected."
-msgstr "Tyler ne reconnaît pas ces clés : les formulaires ne sont pas protégés."
+msgid "Tyler Captcha does not recognize these keys: the forms are not protected."
+msgstr "Tyler Captcha ne reconnaît pas ces clés : les formulaires ne sont pas protégés."
 
-msgid "Tyler could not be reached: the keys were saved without being checked."
-msgstr "Tyler est injoignable : les clés ont été enregistrées sans être contrôlées."
+msgid "Tyler Captcha could not be reached: the keys were saved without being checked."
+msgstr "Tyler Captcha est injoignable : les clés ont été enregistrées sans être contrôlées."
 
 msgid "Enter the site key and the secret."
 msgstr "Saisissez la clé publique et le secret."
@@ -138,7 +153,7 @@ msgid "Create the site in the console"
 msgstr "Créez le site dans la console"
 
 msgid "Free up to 2,000 verifications a month, no card needed. Declare this address in the origins of the site:"
-msgstr "Gratuit jusqu’à 2 000 vérifications par mois, sans carte bancaire. Déclarez cette adresse dans les origines du site :"
+msgstr "Gratuit jusqu’à 2 000 vérifications par mois, sans carte bancaire. Déclarez cette adresse dans les origines du site :"
 
 msgid "Copy"
 msgstr "Copier"
@@ -186,10 +201,10 @@ msgid "Accepted"
 msgstr "Acceptés"
 
 msgid "Held"
-msgstr "En attente"
+msgstr "En modération"
 
 msgid "Challenged"
-msgstr "Défi"
+msgstr "Avec défi"
 
 msgid "Blocked"
 msgstr "Bloqués"
@@ -207,7 +222,7 @@ msgid "Secret, instead of the one saved here (it then stays out of the database)
 msgstr "Secret, à la place de celui enregistré ici (il reste alors hors de la base de données)."
 
 msgid "Address of the Tyler Captcha API. The script is then loaded from it too."
-msgstr "Adresse de l’API Tyler Captcha. Le script est alors chargé depuis elle aussi."
+msgstr "Adresse de l’API Tyler Captcha. Le script est alors chargé depuis cette adresse."
 
 msgid "true turns the plugin off, for instance if you are locked out of the administration."
 msgstr "true désactive l’extension, par exemple si vous êtes bloqué hors de l’administration."
@@ -252,7 +267,7 @@ msgid "Constant"
 msgstr "Constante"
 
 msgid "Use"
-msgstr "Rôle"
+msgstr "Utilité"
 
 msgid "Here"
 msgstr "Ici"
@@ -268,3 +283,9 @@ msgstr "Bloqué hors de l’administration ?"
 
 msgid "Add this line to wp-config.php, log in, then remove it:"
 msgstr "Ajoutez cette ligne dans wp-config.php, connectez-vous, puis retirez-la :"
+
+msgid "Contact Form 7"
+msgstr "Contact Form 7"
+
+msgid "Tyler Captcha refused the submission."
+msgstr "Tyler Captcha a refusé l’envoi."
