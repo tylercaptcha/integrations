@@ -1,20 +1,20 @@
 === Tyler Captcha ===
 Contributors: tylercaptcha
-Tags: captcha, anti-spam, spam, bot, login
+Tags: captcha, anti-spam, spam, contact form 7, login
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.1
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Invisible captcha for the login, registration, lost password and comment forms. No puzzle for your visitors, hosted in France.
+Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7. No puzzle for your visitors, hosted in France.
 
 == Description ==
 
-Tyler Captcha protects the native WordPress forms against bots. The check is invisible: no image to pick, no puzzle, no checkbox. Each submission is checked on your server before WordPress handles it.
+Tyler Captcha protects the native WordPress forms and Contact Form 7 against bots. The check is invisible: no image to pick, no puzzle, no checkbox. Each submission is checked on your server before WordPress handles it.
 
-One exception: when the protection is on and a submission looks doubtful, the form comes back with an error message, what the visitor typed is kept, and the next submission asks for a single click to confirm. Most visitors never see it.
+One exception: when the protection is on and a submission looks doubtful, a single click is asked when the visitor sends the form, before anything is sent. What they typed is never lost. Most visitors never see it.
 
 **Protected forms**
 
@@ -22,6 +22,7 @@ One exception: when the protection is on and a submission looks doubtful, the fo
 * Registration
 * Lost password
 * Comments
+* Contact Form 7 (every form of the plugin, sent in AJAX)
 
 **Built to never lock you out**
 
@@ -77,7 +78,7 @@ On a staging site, use a test key `tk_test_…` with a test secret `tk_sec_test_
 
 = Do my visitors have to solve a puzzle? =
 
-No. The check is invisible. Only when a submission looks doubtful and the protection is on, the visitor is asked for one click at the next submission, and what they typed is kept.
+No. The check is invisible. Only when a submission looks doubtful and the protection is on, the visitor is asked for one click when they send the form, and what they typed is kept.
 
 = What happens if Tyler Captcha is down? =
 
@@ -85,7 +86,7 @@ The forms keep working: the submission goes through, and the incident is written
 
 = Which forms are not covered? =
 
-XML-RPC (which accepts a password without any page; if you do not use it, turn it off with `add_filter( 'xmlrpc_enabled', '__return_false' );`), forms of other plugins sent in AJAX (Contact Form 7, WooCommerce, Elementor…), the registration of a multisite network (`wp-signup.php`) and Jetpack comments.
+XML-RPC (which accepts a password without any page; if you do not use it, turn it off with `add_filter( 'xmlrpc_enabled', '__return_false' );`), the forms of other plugins (WooCommerce, Elementor…), the registration of a multisite network (`wp-signup.php`) and Jetpack comments.
 
 = Does it work with caching and optimization plugins? =
 
@@ -96,6 +97,10 @@ Yes. The script is marked so that optimization plugins (such as Cloudflare Rocke
 The plugin is free and open source. Tyler Captcha is free up to 2,000 verifications a month, without a credit card; see [the pricing](https://tylercaptcha.com/en/pricing/).
 
 == Changelog ==
+
+= 0.3.0 =
+* Contact Form 7: every form is protected. A refused message is reported as spam by Contact Form 7, with its own message.
+* A form type added by an update or by a plugin activated later starts protected, like on a new install.
 
 = 0.2.1 =
 * The Tyler Captcha script now loads with async: if Tyler is slow to answer, your pages no longer wait for it.
