@@ -4,7 +4,7 @@ Tags: captcha, anti-spam, spam, contact form 7, login
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.1
+Stable tag: 0.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,7 +50,7 @@ This plugin relies on Tyler Captcha, a bot detection service operated by Simon B
 
 **From your server**, the plugin calls `https://api.tylercaptcha.com`:
 
-* when a protected form is submitted, to verify it: your secret key, the token added by the script, the name of the form, and depending on the form the WordPress user ID (or a SHA-256 hash of the login typed when no account matches), the outcome of the login attempt, the e-mail address given at registration, or the identifier typed in the lost password form;
+* when a protected form is submitted, to verify it: your secret key, the token added by the script, the name of the form, and depending on the form the WordPress user ID (or a SHA-256 hash of the login typed when no account matches), the outcome of the login attempt, the e-mail address given at registration, the identifier typed in the lost password form, or the e-mail address of the sender of a Contact Form 7 message;
 * when you save your keys or click "Test the connection", to check them;
 * when a WordPress user is deleted, to ask Tyler Captcha to forget that user ID.
 
@@ -97,6 +97,9 @@ Yes. The script is marked so that optimization plugins (such as Cloudflare Rocke
 The plugin is free and open source. Tyler Captcha is free up to 2,000 verifications a month, without a credit card; see [the pricing](https://tylercaptcha.com/en/pricing/).
 
 == Changelog ==
+
+= 0.3.2 =
+* External services: the e-mail address of the sender of a Contact Form 7 message is listed among the data sent.
 
 = 0.3.1 =
 * The messages about the keys name Tyler Captcha in full.
