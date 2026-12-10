@@ -74,7 +74,10 @@ status=$(login)
 grep -q 'wordpress_logged_in' "$JAR" || fail "not logged in during observation"
 
 # ---------------------------------------------------------------- Contact Form 7 (sent in AJAX, checked as spam)
-wp plugin install contact-form-7 --activate --quiet
+# The latest Contact Form 7 needs a recent WordPress: on older ones, the last version that supports them
+wp plugin install contact-form-7 --activate --quiet 2>/dev/null \
+	|| wp plugin install contact-form-7 --version=5.9.8 --activate --quiet
+echo "Contact Form 7 $(wp eval 'echo WPCF7_VERSION;')"
 form=$(wp eval '$f = WPCF7_ContactForm::get_template( array( "title" => "Contact" ) ); $f->save(); echo $f->id();')
 page_id=$(wp post create --post_type=page --post_status=publish --post_title=Contact --porcelain \
 	--post_content="[contact-form-7 id=\"$form\" title=\"Contact\"]")
