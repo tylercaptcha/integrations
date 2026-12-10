@@ -170,8 +170,8 @@ msgid "when you save your keys or click \"Test the connection\", to check them;"
 msgstr "quand vous enregistrez vos clés ou cliquez sur « Tester la connexion », pour les vérifier ;"
 
 #. Found in description list item.
-msgid "when a protected form is submitted, to verify it: your secret key, the token added by the script, the name of the form, and depending on the form the WordPress user ID (or a SHA-256 hash of the login typed when no account matches), the outcome of the login attempt, the e-mail address given at registration, or the identifier typed in the lost password form;"
-msgstr "quand un formulaire protégé est envoyé, pour le vérifier : votre clé secrète, le jeton ajouté par le script, le nom du formulaire et, selon le formulaire, l’identifiant de l’utilisateur WordPress (ou une empreinte SHA-256 de l’identifiant saisi quand aucun compte ne correspond), le résultat de la tentative de connexion, l’adresse e-mail donnée à l’inscription, ou l’identifiant saisi dans le formulaire de mot de passe oublié ;"
+msgid "when a protected form is submitted, to verify it: your secret key, the token added by the script, the name of the form, and depending on the form the WordPress user ID (or a SHA-256 hash of the login typed when no account matches), the outcome of the login attempt, the e-mail address given at registration, the identifier typed in the lost password form, or the e-mail address of the sender of a Contact Form 7 message;"
+msgstr "quand un formulaire protégé est envoyé, pour le vérifier : votre clé secrète, le jeton ajouté par le script, le nom du formulaire et, selon le formulaire, l’identifiant de l’utilisateur WordPress (ou une empreinte SHA-256 de l’identifiant saisi quand aucun compte ne correspond), le résultat de la tentative de connexion, l’adresse e-mail donnée à l’inscription, l’identifiant saisi dans le formulaire de mot de passe oublié, ou l’adresse e-mail de l’expéditeur d’un message Contact Form 7 ;"
 
 #. Found in description list item.
 msgid "Locked out of the administration? Add <code>define( 'TYLER_DISABLED', true );</code> to <code>wp-config.php</code>."
@@ -257,3 +257,7 @@ msgstr "Nouvelle administration : un menu Tyler Captcha avec un tableau de bord 
 #, gp-priority: low
 msgid "The Tyler Captcha script now loads with async: if Tyler is slow to answer, your pages no longer wait for it."
 msgstr "Le script de Tyler Captcha se charge désormais en async : si Tyler Captcha tarde à répondre, vos pages ne l’attendent plus."
+
+#. Found in changelog list item.
+msgid "External services: the e-mail address of the sender of a Contact Form 7 message is listed among the data sent."
+msgstr "Services externes : l’adresse e-mail de l’expéditeur d’un message Contact Form 7 figure parmi les données envoyées."
