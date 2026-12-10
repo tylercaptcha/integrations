@@ -256,4 +256,4 @@ msgstr "Nouvelle administration : un menu Tyler Captcha avec un tableau de bord 
 #. Found in changelog list item.
 #, gp-priority: low
 msgid "The Tyler Captcha script now loads with async: if Tyler is slow to answer, your pages no longer wait for it."
-msgstr ""
+msgstr "Le script de Tyler Captcha se charge désormais en async : si Tyler Captcha tarde à répondre, vos pages ne l’attendent plus."
