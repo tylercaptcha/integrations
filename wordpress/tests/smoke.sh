@@ -73,6 +73,29 @@ status=$(login)
 [ "$status" = 302 ] || fail "login in observation: HTTP $status, expected a redirection"
 grep -q 'wordpress_logged_in' "$JAR" || fail "not logged in during observation"
 
+# ---------------------------------------------------------------- Contact Form 7 (sent in AJAX, checked as spam)
+wp plugin install contact-form-7 --activate --quiet
+form=$(wp eval '$f = WPCF7_ContactForm::get_template( array( "title" => "Contact" ) ); $f->save(); echo $f->id();')
+page_id=$(wp post create --post_type=page --post_status=publish --post_title=Contact --porcelain \
+	--post_content="[contact-form-7 id=\"$form\" title=\"Contact\"]")
+page=$(curl -fs "$URL/?page_id=$page_id")
+contains "$page" 'data-tyler-action="contact_form_7"' "Contact Form 7 form not marked (a form added after the settings starts protected)"
+contains "$page" 'js.tylercaptcha.com/v1/api.js' "client script not loaded with Contact Form 7"
+cf7() {   # sends the form as CF7's script does; prints CF7's status
+	curl -fs "$URL/?rest_route=/contact-form-7/v1/contact-forms/$form/feedback" \
+		-F _wpcf7="$form" -F _wpcf7_version="$(wp eval 'echo WPCF7_VERSION;')" -F _wpcf7_locale=en_US \
+		-F _wpcf7_unit_tag="wpcf7-f$form-p$page_id-o1" -F _wpcf7_container_post="$page_id" \
+		-F your-name=Smoke -F your-email=smoke@example.test -F your-subject=Smoke -F your-message=Hello \
+		| php -r 'echo json_decode(stream_get_contents(STDIN), true)["status"] ?? "?";'
+}
+wp option update tyler_captcha_enforced '{"login":false,"contact_form_7":true}' --format=json --quiet
+status=$(cf7)
+[ "$status" = spam ] || fail "Contact Form 7 without token while protected: status $status, expected spam"
+wp option update tyler_captcha_enforced '{"login":false,"contact_form_7":false}' --format=json --quiet
+status=$(cf7)
+[ "$status" != spam ] || fail "Contact Form 7 in observation refused as spam"
+wp plugin deactivate contact-form-7 --quiet
+
 # ---------------------------------------------------------------- administration
 for page in tyler-captcha tyler-captcha-settings; do
 	html=$(curl -fs -b "$JAR" "$URL/wp-admin/admin.php?page=$page")

@@ -106,6 +106,7 @@ function sanitize_settings( $input ): array {
 	};
 	if ( isset( $input['forms_sent'] ) ) {   // the forms of the dashboard
 		$new['forms'] = array_values( array_intersect( array_keys( forms() ), (array) ( $input['forms'] ?? array() ) ) );
+		$new['known'] = array_keys( forms() );
 		add_settings_error( OPTION, 'saved', __( 'Forms saved.', 'tyler-captcha' ), 'success' );
 	}
 	if ( isset( $input['keys_sent'] ) ) {   // the keys of the settings page
@@ -123,6 +124,7 @@ function sanitize_settings( $input ): array {
 		'site_key' => $new['site_key'],
 		'secret'   => $new['secret'],
 		'forms'    => $new['forms'],
+		'known'    => $new['known'],
 	);
 }
 
@@ -255,7 +257,7 @@ function dashboard_page() {
 	$status   = status();
 	$enforced = (array) get_option( ENFORCED, array() );
 	$counts   = decision_counts();
-	$icons    = array( 'login' => 'dashicons-lock', 'signup' => 'dashicons-admin-users', 'password_reset' => 'dashicons-unlock', 'comment' => 'dashicons-admin-comments' );
+	$icons    = array( 'login' => 'dashicons-lock', 'signup' => 'dashicons-admin-users', 'password_reset' => 'dashicons-unlock', 'comment' => 'dashicons-admin-comments', 'contact_form_7' => 'dashicons-email-alt' );
 	?>
 	<div class="wrap tyler-admin">
 		<?php header_bar( __( 'Dashboard', 'tyler-captcha' ) ); ?>

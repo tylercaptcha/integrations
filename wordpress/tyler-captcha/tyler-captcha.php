@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Tyler Captcha
  * Plugin URI:        https://tylercaptcha.com/en/integrations/
- * Description:       Invisible captcha for the login, registration, lost password and comment forms.
- * Version:           0.2.1
+ * Description:       Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7.
+ * Version:           0.3.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Tyler Captcha
@@ -61,12 +61,23 @@ function init() {
 		add_action( 'comment_form', function () { echo form_marker( 'comment' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
 		add_action( 'pre_comment_on_post', __NAMESPACE__ . '\check_comment' );
 	}
+	if ( defined( 'WPCF7_VERSION' ) && form_enabled( 'contact_form_7' ) ) {
+		add_filter( 'wpcf7_form_additional_atts', __NAMESPACE__ . '\cf7_attributes' );
+		add_filter( 'wpcf7_spam', __NAMESPACE__ . '\check_cf7', 10, 2 );
+	}
 }
 
 // ------------------------------------------------------------------ settings
 
 function settings(): array {
-	return (array) get_option( OPTION, array() ) + array( 'site_key' => '', 'secret' => '', 'forms' => array_keys( forms() ) );
+	return (array) get_option( OPTION, array() ) + array(
+		'site_key' => '',
+		'secret'   => '',
+		'forms'    => array_keys( forms() ),
+		// The forms offered when the settings were saved (those of 0.2 before it was recorded): a form added since,
+		// by an update or a plugin activated later (Contact Form 7), starts protected, like on a new install
+		'known'    => array( 'login', 'signup', 'password_reset', 'comment' ),
+	);
 }
 
 function site_key(): string {
@@ -93,11 +104,12 @@ function forms(): array {
 		'signup'         => __( 'Registration', 'tyler-captcha' ),
 		'password_reset' => __( 'Lost password', 'tyler-captcha' ),
 		'comment'        => __( 'Comments', 'tyler-captcha' ),
-	);
+	) + ( defined( 'WPCF7_VERSION' ) ? array( 'contact_form_7' => __( 'Contact Form 7', 'tyler-captcha' ) ) : array() );
 }
 
 function form_enabled( string $action ): bool {
-	return in_array( $action, settings()['forms'], true );
+	$settings = settings();
+	return in_array( $action, $settings['forms'], true ) || ! in_array( $action, (array) $settings['known'], true );
 }
 
 // ------------------------------------------------------------------ page
@@ -190,6 +202,46 @@ function check_comment() {
 		}
 		return 'block' === $result ? 'spam' : 0;
 	}, PHP_INT_MAX );
+}
+
+// ------------------------------------------------------------------ Contact Form 7
+
+/**
+ * Marks every Contact Form 7 form for t.js. CF7 sends its forms itself, in AJAX: t.js holds the submission back
+ * until the token is in the form (and the challenge passed, if Tyler asks for it), then lets CF7 send it.
+ */
+function cf7_attributes( $attributes ) {
+	wp_enqueue_script( 'tyler-captcha', script_url(), array(), null, array( 'in_footer' => true, 'strategy' => 'async' ) );   // phpcs:ignore WordPress.WP.EnqueuedResourceParameters
+	return (array) $attributes + array( 'data-tyler' => '', 'data-tyler-action' => 'contact_form_7' );
+}
+
+/**
+ * CF7 asks after validating the fields, before sending the mail: a refused message is reported as spam (CF7 shows
+ * its own message, the same whatever the reason). A challenge counts as refused: the form cannot show it again,
+ * and the script already offers it before sending when Tyler doubts.
+ */
+function check_cf7( $spam, $submission = null ) {
+	if ( $spam ) {
+		return $spam;
+	}
+	$details = array();
+	if ( $submission instanceof \WPCF7_Submission ) {
+		// subject: the sender's address, to see one address used again and again
+		foreach ( $submission->get_contact_form()->scan_form_tags( array( 'basetype' => 'email' ) ) as $tag ) {
+			$email = $submission->get_posted_data( $tag->name );
+			if ( is_string( $email ) && '' !== trim( $email ) ) {
+				$details['subject'] = trim( $email );
+				break;
+			}
+		}
+	}
+	if ( 'allow' === verify( 'contact_form_7', $details ) ) {
+		return false;
+	}
+	if ( $submission instanceof \WPCF7_Submission && method_exists( $submission, 'add_spam_log' ) ) {
+		$submission->add_spam_log( array( 'agent' => 'tyler-captcha', 'reason' => __( 'Tyler Captcha refused the submission.', 'tyler-captcha' ) ) );
+	}
+	return true;
 }
 
 function is_login_page_post(): bool {
