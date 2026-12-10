@@ -1,0 +1,259 @@
+# Translation of Plugins - Tyler Captcha - Stable Readme (latest release) in French (France)
+# This file is distributed under the same license as the Plugins - Tyler Captcha - Stable Readme (latest release) package.
+msgid ""
+msgstr ""
+"PO-Revision-Date: +0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+"X-Generator: GlotPress/4.1.0\n"
+"Language: fr\n"
+"Project-Id-Version: Plugins - Tyler Captcha - Stable Readme (latest release)\n"
+
+#. Short description.
+#, gp-priority: high
+msgid "Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7. No puzzle for your visitors, hosted in France."
+msgstr "Captcha invisible pour les formulaires de connexion, d’inscription, de mot de passe oublié et de commentaire, et pour Contact Form 7. Aucune énigme pour vos visiteurs, hébergé en France."
+
+#. Plugin name.
+#, gp-priority: high
+msgid "Tyler Captcha"
+msgstr "Tyler Captcha"
+
+#. Found in description paragraph.
+msgid "One exception: when the protection is on and a submission looks doubtful, a single click is asked when the visitor sends the form, before anything is sent. What they typed is never lost. Most visitors never see it."
+msgstr "Une exception : quand la protection est active et qu’un envoi paraît douteux, un seul clic est demandé au moment où le visiteur envoie le formulaire, avant que rien ne parte. Ce qu’il a saisi n’est jamais perdu. La plupart des visiteurs ne le voient jamais."
+
+#. Found in description list item.
+msgid "Contact Form 7 (every form of the plugin, sent in AJAX)"
+msgstr "Contact Form 7 (tous les formulaires de l’extension, envoyés en AJAX)"
+
+#. Found in faq paragraph.
+msgid "The plugin is free and open source. Tyler Captcha is free up to 2,000 verifications a month, without a credit card; see <a href=\"https://tylercaptcha.com/en/pricing/\">the pricing</a>."
+msgstr "L’extension est gratuite et open source. Tyler Captcha est gratuit jusqu’à 2 000 vérifications par mois, sans carte bancaire ; voir <a href=\"https://tylercaptcha.com/pricing/\">les tarifs</a>."
+
+#. Found in faq paragraph.
+msgid "Yes. The script is marked so that optimization plugins (such as Cloudflare Rocket Loader or LiteSpeed Cache) do not merge or delay it."
+msgstr "Oui. Le script est marqué pour que les extensions d’optimisation (comme Cloudflare Rocket Loader ou LiteSpeed Cache) ne le fusionnent ni ne le retardent."
+
+#. Found in faq paragraph.
+msgid "XML-RPC (which accepts a password without any page; if you do not use it, turn it off with <code>add_filter( 'xmlrpc_enabled', '__return_false' );</code>), the forms of other plugins (WooCommerce, Elementor…), the registration of a multisite network (<code>wp-signup.php</code>) and Jetpack comments."
+msgstr "XML-RPC (qui accepte un mot de passe sans aucune page ; si vous ne l’utilisez pas, désactivez-le avec <code>add_filter( 'xmlrpc_enabled', '__return_false' );</code>), les formulaires d’autres extensions (WooCommerce, Elementor…), l’inscription d’un réseau multisite (<code>wp-signup.php</code>) et les commentaires de Jetpack."
+
+#. Found in faq paragraph.
+msgid "The forms keep working: the submission goes through, and the incident is written to the PHP log. A captcha outage never closes your site."
+msgstr "Les formulaires continuent de fonctionner : l’envoi passe, et l’incident est inscrit dans le journal PHP. Une panne du captcha ne ferme jamais votre site."
+
+#. Found in faq paragraph.
+msgid "No. The check is invisible. Only when a submission looks doubtful and the protection is on, the visitor is asked for one click when they send the form, and what they typed is kept."
+msgstr "Non. La vérification est invisible. Seulement quand un envoi paraît douteux et que la protection est active, un clic est demandé au visiteur au moment où il envoie le formulaire, et ce qu’il a saisi est conservé."
+
+#. Found in faq header.
+msgid "Is it free?"
+msgstr "Est-ce gratuit ?"
+
+#. Found in faq header.
+msgid "Does it work with caching and optimization plugins?"
+msgstr "Est-ce compatible avec les extensions de cache et d’optimisation ?"
+
+#. Found in faq header.
+msgid "Which forms are not covered?"
+msgstr "Quels formulaires ne sont pas couverts ?"
+
+#. Found in faq header.
+msgid "What happens if Tyler Captcha is down?"
+msgstr "Que se passe-t-il si Tyler Captcha est en panne ?"
+
+#. Found in faq header.
+msgid "Do my visitors have to solve a puzzle?"
+msgstr "Mes visiteurs doivent-ils résoudre une énigme ?"
+
+#. Found in installation paragraph.
+msgid "<strong>Optional constants for <code>wp-config.php</code></strong>"
+msgstr "<strong>Constantes facultatives pour <code>wp-config.php</code></strong>"
+
+#. Found in installation paragraph.
+msgid "On a staging site, use a test key <code>tk_test_…</code> with a test secret <code>tk_sec_test_…</code>: nothing is ever blocked."
+msgstr "Sur un site de préproduction, utilisez une clé de test <code>tk_test_…</code> avec un secret de test <code>tk_sec_test_…</code> : rien n’est jamais bloqué."
+
+#. Found in installation list item.
+msgid "<code>TYLER_URL</code> changes the address of the Tyler Captcha API (the script is then loaded from it too)."
+msgstr "<code>TYLER_URL</code> change l’adresse de l’API Tyler Captcha (le script est alors chargé depuis cette adresse)."
+
+#. Found in installation list item.
+msgid "<code>TYLER_DISABLED</code> set to <code>true</code> turns the plugin off."
+msgstr "<code>TYLER_DISABLED</code> à <code>true</code> désactive l’extension."
+
+#. Found in installation list item.
+msgid "<code>TYLER_SITE_KEY</code> and <code>TYLER_SECRET</code> replace the keys saved in the settings."
+msgstr "<code>TYLER_SITE_KEY</code> et <code>TYLER_SECRET</code> remplacent les clés enregistrées dans les réglages."
+
+#. Found in installation list item.
+msgid "Watch the dashboard while the site is in observation, then turn the protection on in the console, form by form. Nothing needs to change in WordPress."
+msgstr "Suivez le tableau de bord pendant que le site est en observation, puis activez la protection dans la console, formulaire par formulaire. Rien n’est à changer dans WordPress."
+
+#. Found in installation list item.
+msgid "In Tyler Captcha › Settings, enter the site key and the secret of that site."
+msgstr "Dans Tyler Captcha › Réglages, saisissez la clé publique et le secret de ce site."
+
+#. Found in installation list item.
+msgid "In WordPress, install and activate the plugin from Plugins › Add New."
+msgstr "Dans WordPress, installez et activez l’extension depuis Extensions › Ajouter."
+
+#. Found in installation list item.
+msgid "In the <a href=\"https://console.tylercaptcha.com/console/signup\">Tyler Captcha console</a>, create a site and add the address of your WordPress to its origins."
+msgstr "Dans la <a href=\"https://console.tylercaptcha.com/console/signup\">console Tyler Captcha</a>, créez un site et ajoutez l’adresse de votre WordPress à ses origines."
+
+#. Found in description paragraph.
+msgid "Tyler Captcha processes this data on behalf of the website, as a processor under the GDPR, on servers located in France. No IP address in clear is stored, and the identifiers sent by the website are replaced by keyed fingerprints."
+msgstr "Tyler Captcha traite ces données pour le compte du site, en tant que sous-traitant au sens du RGPD, sur des serveurs situés en France. Aucune adresse IP n’est conservée en clair, et les identifiants transmis par le site sont remplacés par des empreintes à clé."
+
+#. Found in description paragraph.
+msgid "<strong>From your server</strong>, the plugin calls <code>https://api.tylercaptcha.com</code>:"
+msgstr "<strong>Depuis votre serveur</strong>, l’extension appelle <code>https://api.tylercaptcha.com</code> :"
+
+#. Found in description paragraph.
+msgid "<strong>In the visitor's browser</strong>, on the pages that show a protected form, the plugin loads the Tyler Captcha script from <code>https://js.tylercaptcha.com/v1/api.js</code>. When the form is sent, the script sends to Tyler Captcha technical information about the network connection (including the IP address), the browser and the device, and how the page and the form are used, without their content. It never reads what is typed, nor any password field."
+msgstr "<strong>Dans le navigateur du visiteur</strong>, sur les pages qui affichent un formulaire protégé, l’extension charge le script de Tyler Captcha depuis <code>https://js.tylercaptcha.com/v1/api.js</code>. À l’envoi du formulaire, le script transmet à Tyler Captcha des informations techniques sur la connexion réseau (dont l’adresse IP), le navigateur et l’appareil, et sur l’utilisation de la page et du formulaire, sans leur contenu. Il ne lit jamais ce qui est saisi, ni aucun champ de mot de passe."
+
+#. Found in description paragraph.
+msgid "This plugin relies on Tyler Captcha, a bot detection service operated by Simon Bressier EI (France). It does nothing until you enter the keys of a site created in the Tyler Captcha console, which requires an account."
+msgstr "Cette extension s’appuie sur Tyler Captcha, un service de détection des robots exploité par Simon Bressier EI (France). Elle ne fait rien tant que vous n’avez pas saisi les clés d’un site créé dans la console Tyler Captcha, ce qui demande un compte."
+
+#. Found in description paragraph.
+msgid "When a user is deleted from WordPress, the plugin asks Tyler Captcha to forget that account too."
+msgstr "Quand un utilisateur est supprimé de WordPress, l’extension demande à Tyler Captcha d’oublier aussi ce compte."
+
+#. Found in description paragraph.
+msgid "<strong>Right to erasure</strong>"
+msgstr "<strong>Droit à l’effacement</strong>"
+
+#. Found in description paragraph.
+msgid "The counters are kept by the plugin itself, in the WordPress database, and only contain numbers."
+msgstr "Les compteurs sont tenus par l’extension elle-même, dans la base de données de WordPress, et ne contiennent que des nombres."
+
+#. Found in description paragraph.
+msgid "A <strong>Tyler Captcha</strong> menu with a dashboard (state of the protection, a card per form with its switch, its mode and the number of submissions accepted, challenged and blocked over 30 days) and the settings page. A three-step guide helps with the first setup, and a \"Test the connection\" button checks your keys without saving them."
+msgstr "Un menu <strong>Tyler Captcha</strong> avec un tableau de bord (état de la protection, une carte par formulaire avec son interrupteur, son mode et le nombre d’envois acceptés, avec défi et bloqués sur 30 jours) et la page de réglages. Un guide en trois étapes aide à la première configuration, et un bouton « Tester la connexion » vérifie vos clés sans les enregistrer."
+
+#. Found in description paragraph.
+msgid "<strong>In the administration</strong>"
+msgstr "<strong>Dans l’administration</strong>"
+
+#. Found in description paragraph.
+msgid "<strong>Built to never lock you out</strong>"
+msgstr "<strong>Conçue pour ne jamais vous bloquer</strong>"
+
+#. Found in description paragraph.
+msgid "<strong>Protected forms</strong>"
+msgstr "<strong>Formulaires protégés</strong>"
+
+#. Found in description paragraph.
+msgid "Tyler Captcha protects the native WordPress forms and Contact Form 7 against bots. The check is invisible: no image to pick, no puzzle, no checkbox. Each submission is checked on your server before WordPress handles it."
+msgstr "Tyler Captcha protège les formulaires natifs de WordPress et Contact Form 7 contre les robots. La vérification est invisible : aucune image à choisir, aucune énigme, aucune case à cocher. Chaque envoi est vérifié sur votre serveur avant que WordPress ne le traite."
+
+#. Found in description list item.
+msgid "Privacy policy (data of the visitors of protected websites, section 3): https://tylercaptcha.com/en/privacy/#s3"
+msgstr "Politique de confidentialité (données des visiteurs des sites protégés, section 3) : https://tylercaptcha.com/privacy/#s3"
+
+#. Found in description list item.
+msgid "Terms of service: https://tylercaptcha.com/en/terms/"
+msgstr "Conditions générales d’utilisation : https://tylercaptcha.com/terms/"
+
+#. Found in description list item.
+msgid "when a WordPress user is deleted, to ask Tyler Captcha to forget that user ID."
+msgstr "quand un utilisateur WordPress est supprimé, pour demander à Tyler Captcha d’oublier cet identifiant."
+
+#. Found in description list item.
+msgid "when you save your keys or click \"Test the connection\", to check them;"
+msgstr "quand vous enregistrez vos clés ou cliquez sur « Tester la connexion », pour les vérifier ;"
+
+#. Found in description list item.
+msgid "when a protected form is submitted, to verify it: your secret key, the token added by the script, the name of the form, and depending on the form the WordPress user ID (or a SHA-256 hash of the login typed when no account matches), the outcome of the login attempt, the e-mail address given at registration, or the identifier typed in the lost password form;"
+msgstr "quand un formulaire protégé est envoyé, pour le vérifier : votre clé secrète, le jeton ajouté par le script, le nom du formulaire et, selon le formulaire, l’identifiant de l’utilisateur WordPress (ou une empreinte SHA-256 de l’identifiant saisi quand aucun compte ne correspond), le résultat de la tentative de connexion, l’adresse e-mail donnée à l’inscription, ou l’identifiant saisi dans le formulaire de mot de passe oublié ;"
+
+#. Found in description list item.
+msgid "Locked out of the administration? Add <code>define( 'TYLER_DISABLED', true );</code> to <code>wp-config.php</code>."
+msgstr "Bloqué hors de l’administration ? Ajoutez <code>define( 'TYLER_DISABLED', true );</code> dans <code>wp-config.php</code>."
+
+#. Found in description list item.
+msgid "Doubtful comments go to moderation, refused ones to the spam folder: no comment is ever lost."
+msgstr "Les commentaires douteux partent en modération, les refusés dans les indésirables : aucun commentaire n’est jamais perdu."
+
+#. Found in description list item.
+msgid "When the monthly quota of your plan is used up, forms go through unchecked and administrators see a notice."
+msgstr "Quand le quota mensuel de votre offre est épuisé, les formulaires passent sans être vérifiés et les administrateurs voient un avertissement."
+
+#. Found in description list item.
+msgid "If Tyler Captcha cannot be reached, forms keep working and the incident is written to the PHP log."
+msgstr "Si Tyler Captcha est injoignable, les formulaires continuent de fonctionner et l’incident est inscrit dans le journal PHP."
+
+#. Found in description list item.
+msgid "The site starts in <strong>observation</strong>: nothing is blocked until you turn the protection on, form by form, in the Tyler Captcha console."
+msgstr "Le site démarre en <strong>observation</strong> : rien n’est bloqué tant que vous n’activez pas la protection, formulaire par formulaire, dans la console Tyler Captcha."
+
+#. Found in description list item.
+msgid "Comments"
+msgstr "Commentaires"
+
+#. Found in description list item.
+msgid "Lost password"
+msgstr "Mot de passe oublié"
+
+#. Found in description list item.
+msgid "Registration"
+msgstr "Inscription"
+
+#. Found in description list item.
+msgid "Login (including <code>wp_login_form()</code>)"
+msgstr "Connexion (y compris <code>wp_login_form()</code>)"
+
+#. Found in description header.
+msgid "External services"
+msgstr "Services externes"
+
+#. Found in changelog list item.
+#, gp-priority: low
+msgid "The messages about the keys name Tyler Captcha in full."
+msgstr "Les messages sur les clés nomment Tyler Captcha en entier."
+
+#. Found in changelog list item.
+#, gp-priority: low
+msgid "A form type added by an update or by a plugin activated later starts protected, like on a new install."
+msgstr "Un type de formulaire ajouté par une mise à jour ou par une extension activée plus tard démarre protégé, comme sur une nouvelle installation."
+
+#. Found in changelog list item.
+#, gp-priority: low
+msgid "Contact Form 7: every form is protected. A refused message is reported as spam by Contact Form 7, with its own message."
+msgstr "Contact Form 7 : tous les formulaires sont protégés. Un message refusé est signalé comme indésirable par Contact Form 7, avec son propre message."
+
+#. Found in changelog list item.
+#, gp-priority: low
+msgid "First version: login, registration, lost password and comment forms."
+msgstr "Première version : formulaires de connexion, d’inscription, de mot de passe oublié et de commentaire."
+
+#. Found in changelog list item.
+#, gp-priority: low
+msgid "Notice for administrators when the monthly quota is reached."
+msgstr "Avertissement aux administrateurs quand le quota mensuel est atteint."
+
+#. Found in changelog list item.
+#, gp-priority: low
+msgid "Guided first setup and \"Test the connection\" button."
+msgstr "Première configuration guidée et bouton « Tester la connexion »."
+
+#. Found in changelog list item.
+#, gp-priority: low
+msgid "State of the protection, a card per form with its mode and its counters over 30 days."
+msgstr "État de la protection, une carte par formulaire avec son mode et ses compteurs sur 30 jours."
+
+#. Found in changelog list item.
+#, gp-priority: low
+msgid "New administration: a Tyler Captcha menu with a dashboard and a settings page."
+msgstr "Nouvelle administration : un menu Tyler Captcha avec un tableau de bord et une page de réglages."
+
+#. Found in changelog list item.
+#, gp-priority: low
+msgid "The Tyler Captcha script now loads with async: if Tyler is slow to answer, your pages no longer wait for it."
+msgstr ""
