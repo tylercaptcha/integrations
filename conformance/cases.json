@@ -1,5 +1,5 @@
 {
- "about": "Shared behavior of every Tyler Captcha SDK: given a token, an action, a context and what Tyler answers, the verdict each SDK must give. Each SDK replays these cases with a fake HTTP transport.",
+ "about": "Shared behavior of every Tyler Captcha SDK: given a token, an action, a context and what Tyler answers, the verdict each SDK must give. Each SDK replays these cases with a fake HTTP transport. help_urls lists what help_url(reference, lang) returns for a client built with site_key.",
  "fields": {
   "token": "the token received from the page (null: none); token_b64 instead when it holds bytes JSON cannot carry",
   "action": "expected action",
@@ -7,7 +7,8 @@
   "strict": "the SDK's strict option (default true)",
   "secret": "tk_sec_x, the secret every SDK is built with",
   "tyler": "what the fake transport answers: {status, body} (JSON) or {status, raw} (text), {unreachable: true}; absent when Tyler must not be called",
-  "expect": "decision (allow|challenge|block); optional: error, unavailable, quota_exceeded, enforced (true|false), ref, calls_tyler (default true when tyler is given, false otherwise), sent (subset of the JSON body), not_sent (keys absent from the body)"
+  "expect": "decision (allow|challenge|block); optional: error, unavailable, quota_exceeded, enforced (true|false), ref, calls_tyler (default true when tyler is given, false otherwise), sent (subset of the JSON body), not_sent (keys absent from the body); reference (the visit reference, null when absent or malformed); refusal (what refusal(verdict) returns, as JSON); refusal_text and refusal_html ({lang: string}, what refusal_text/refusal_html return for that language)",
+  "client": "options the SDK is built with besides the secret: site_key, contact_url, lang (default en)"
  },
  "cases": [
   {
@@ -520,6 +521,157 @@
      "challenge_token"
     ]
    }
+  },
+  {
+   "name": "reference: given by Tyler, in the refusal",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "client": {
+    "site_key": "tk_pub_abc",
+    "contact_url": "https://www.example.com/contact"
+   },
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "block",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R",
+     "reference": "3f9a12c0"
+    }
+   },
+   "expect": {
+    "decision": "block",
+    "reference": "3f9a12c0",
+    "refusal": {
+     "error": "refused",
+     "reference": "3f9a12c0",
+     "contact": "https://www.example.com/contact",
+     "help": "https://tylercaptcha.com/en/blocked/#ref=3f9a12c0&k=tk_pub_abc"
+    },
+    "refusal_text": {
+     "en": "Your submission could not be verified. Reference: 3f9a12c0. Contact the site: https://www.example.com/contact. What can I do? https://tylercaptcha.com/en/blocked/#ref=3f9a12c0&k=tk_pub_abc",
+     "fr": "Votre envoi n'a pas pu être vérifié. Référence : 3f9a12c0. Contacter le site : https://www.example.com/contact. Que faire ? https://tylercaptcha.com/blocked/#ref=3f9a12c0&k=tk_pub_abc",
+     "de": "Ihre Übermittlung konnte nicht überprüft werden. Referenz: 3f9a12c0. Website kontaktieren: https://www.example.com/contact. Was kann ich tun? https://tylercaptcha.com/en/blocked/#ref=3f9a12c0&k=tk_pub_abc",
+     "es": "No se ha podido verificar su envío. Referencia: 3f9a12c0. Contactar con el sitio: https://www.example.com/contact. ¿Qué puedo hacer? https://tylercaptcha.com/en/blocked/#ref=3f9a12c0&k=tk_pub_abc"
+    },
+    "refusal_html": {
+     "en": "<p class=\"tyler-refusal\">Your submission could not be verified. Reference: <code>3f9a12c0</code>. <a href=\"https://www.example.com/contact\">Contact the site</a>. <a href=\"https://tylercaptcha.com/en/blocked/#ref=3f9a12c0&amp;k=tk_pub_abc\" target=\"_blank\" rel=\"noopener noreferrer\">What can I do?</a></p>",
+     "fr": "<p class=\"tyler-refusal\">Votre envoi n'a pas pu être vérifié. Référence : <code>3f9a12c0</code>. <a href=\"https://www.example.com/contact\">Contacter le site</a>. <a href=\"https://tylercaptcha.com/blocked/#ref=3f9a12c0&amp;k=tk_pub_abc\" target=\"_blank\" rel=\"noopener noreferrer\">Que faire ?</a></p>"
+    }
+   }
+  },
+  {
+   "name": "reference: no token, no reference, no contact page",
+   "token": null,
+   "action": "contact",
+   "expect": {
+    "decision": "block",
+    "error": "missing_token",
+    "reference": null,
+    "refusal": {
+     "error": "refused",
+     "help": "https://tylercaptcha.com/en/blocked/"
+    },
+    "refusal_text": {
+     "en": "Your submission could not be verified. What can I do? https://tylercaptcha.com/en/blocked/"
+    },
+    "refusal_html": {
+     "en": "<p class=\"tyler-refusal\">Your submission could not be verified. <a href=\"https://tylercaptcha.com/en/blocked/\" target=\"_blank\" rel=\"noopener noreferrer\">What can I do?</a></p>"
+    }
+   }
+  },
+  {
+   "name": "reference: malformed, dropped",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "client": {
+    "lang": "fr"
+   },
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "block",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R",
+     "reference": "<b>x</b>"
+    }
+   },
+   "expect": {
+    "decision": "block",
+    "reference": null,
+    "refusal": {
+     "error": "refused",
+     "help": "https://tylercaptcha.com/blocked/"
+    }
+   }
+  },
+  {
+   "name": "reference: a relative contact page, escaped in HTML",
+   "token": "eyJhIjoxfQ.c2ln",
+   "action": "contact",
+   "client": {
+    "contact_url": "/contact?a=1&b=\"2\""
+   },
+   "tyler": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "action": "block",
+     "mode": "enforce",
+     "decision": "standard",
+     "ref": "R",
+     "reference": "3f9a12c0"
+    }
+   },
+   "expect": {
+    "decision": "block",
+    "reference": "3f9a12c0",
+    "refusal_html": {
+     "en": "<p class=\"tyler-refusal\">Your submission could not be verified. Reference: <code>3f9a12c0</code>. <a href=\"/contact?a=1&amp;b=&quot;2&quot;\">Contact the site</a>. <a href=\"https://tylercaptcha.com/en/blocked/#ref=3f9a12c0\" target=\"_blank\" rel=\"noopener noreferrer\">What can I do?</a></p>"
+    }
+   }
+  }
+ ],
+ "help_urls": [
+  {
+   "reference": "3f9a12c0",
+   "site_key": "tk_pub_abc",
+   "lang": "fr",
+   "url": "https://tylercaptcha.com/blocked/#ref=3f9a12c0&k=tk_pub_abc"
+  },
+  {
+   "reference": "3f9a12c0",
+   "site_key": "tk_pub_abc",
+   "lang": "fr-CA",
+   "url": "https://tylercaptcha.com/blocked/#ref=3f9a12c0&k=tk_pub_abc"
+  },
+  {
+   "reference": "3f9a12c0",
+   "site_key": null,
+   "lang": "en",
+   "url": "https://tylercaptcha.com/en/blocked/#ref=3f9a12c0"
+  },
+  {
+   "reference": null,
+   "site_key": "tk_pub_abc",
+   "lang": "de",
+   "url": "https://tylercaptcha.com/en/blocked/#k=tk_pub_abc"
+  },
+  {
+   "reference": "NOT-HEX!",
+   "site_key": null,
+   "lang": "es",
+   "url": "https://tylercaptcha.com/en/blocked/"
+  },
+  {
+   "reference": null,
+   "site_key": null,
+   "lang": null,
+   "url": "https://tylercaptcha.com/en/blocked/"
   }
  ]
 }

@@ -143,6 +143,27 @@ phase: nothing is refused until you turn protection on in the console.
 Never show the visitor why they were refused: the same neutral message for every refusal. `verdict.reasons`,
 `verdict.score`, `verdict.would_action` and `verdict.error` are for your logs only.
 
+## The refusal message
+
+A refused visitor needs a way out. `verdict.reference` is the reference of the visit (8 characters, `None` without a
+token): the only field you may show them. They quote it when contacting you, and you find the visit with it in the
+console (Visits). The client builds the message for you:
+
+```python
+tyler = TylerClient(API_URL, secret, site_key="tk_pub_…", contact_url="/contact", lang="en")
+
+tyler.refusal_text(verdict)   # "Your submission could not be verified. Reference: 3f9a12c0. Contact the site: /contact. What can I do? https://tylercaptcha.com/en/blocked/#ref=3f9a12c0&k=tk_pub_…"
+tyler.refusal_html(verdict)   # the same as an escaped <p class="tyler-refusal">, with links
+tyler.refusal(verdict)        # {"error": "refused", "reference": …, "contact": …, "help": …}, for a JSON answer
+tyler.help_url(verdict.reference)
+```
+
+The help page (`https://tylercaptcha.com/blocked/` in French, `/en/blocked/` otherwise) tells the visitor what to try
+and sends them back to you, never to Tyler Captcha; with `site_key`, it shows the contact page set in the console for
+your site. The reference and the key are in the fragment of the address, which the browser does not send. Languages:
+`en`, `fr`, `de`, `es` (`lang` of the client, or of each call). With FastAPI, answer it from `on_reject`:
+`tyler.dependency(action="contact", on_reject=lambda v: HTTPException(403, tyler.refusal(v)))`.
+
 ## The challenge
 
 Usually there is nothing to do: when Tyler already hesitates as the visitor sends the form, the script opens the
@@ -198,7 +219,9 @@ identifier itself never leaves your server. When an account is deleted: `await t
 
 ```python
 TylerClient(API_URL, secret, *,
-    site_key=None,     # the public key, for login_result() and forget_account()
+    site_key=None,     # the public key, for login_result() and forget_account(); in help_url()
+    contact_url=None,  # your contact page (https://… or /contact), in the refusal message
+    lang="en",         # language of the refusal message: en, fr, de, es
     strict=True,       # False: a missing or refused token is let through (observation)
     timeout=3.0,       # seconds, past which the request is let through
     fail_open=True,    # False: refuse when Tyler is unreachable, instead of letting through

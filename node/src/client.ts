@@ -4,6 +4,7 @@ import {
   type ExpressReject, type FastifyReject, type MiddlewareOptions, type RequestOptions,
 } from "./frameworks.js";
 import { Verdict, type Answer } from "./verdict.js";
+import { HELP_URL, HELP_URL_EN, MESSAGES, REFERENCE_RE, SITE_KEY_RE, esc, lang, type Lang, type Refusal } from "./messages.js";
 
 // A token is base64url.base64url, ASCII: anything else the visitor sent counts as missing, and never reaches Tyler
 const TOKEN_RE = /^[A-Za-z0-9_=-]+\.[A-Za-z0-9_=-]+$/;
@@ -23,6 +24,10 @@ export interface ClientOptions {
   fetch?: typeof fetch;
   /** Another address of the API (tests). */
   apiUrl?: string;
+  /** Your contact page (https://… or a path such as /contact), in the refusal message. */
+  contactUrl?: string;
+  /** Language of the refusal message by default: en (default), fr, de or es. */
+  lang?: string;
 }
 
 export interface VerifyOptions {
@@ -63,6 +68,8 @@ export class TylerClient {
   readonly #strict: boolean;
   readonly #log: Logger;
   readonly #fetch: typeof fetch;
+  readonly #contactUrl: string | null;
+  readonly #lang: Lang;
 
   /** @param secret the site's secret (tk_sec_… or tk_sec_test_…). Server-side only. */
   constructor(secret: string, options: ClientOptions = {}) {
@@ -74,6 +81,54 @@ export class TylerClient {
     this.#strict = options.strict ?? true;
     this.#log = options.logger ?? defaultLogger;
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+    const contact = options.contactUrl ?? "";
+    if (contact !== "" && !/^(https?:\/\/|\/(?!\/))/.test(contact)) {
+      throw new Error("Tyler Captcha: contactUrl must start with https://, http:// or /");
+    }
+    this.#contactUrl = contact || null;
+    this.#lang = lang(options.lang ?? "en");
+  }
+
+  /**
+   * Tyler Captcha's help page for a refused visitor: what to try, then how to contact you. The reference and the
+   * site key (siteKey, for the page to show your contact page, set in the console) go in the fragment (#…), never
+   * sent to a server.
+   */
+  helpUrl(reference?: string | null, language?: string | null): string {
+    const base = lang(language ?? this.#lang) === "fr" ? HELP_URL : HELP_URL_EN;
+    const parts: string[] = [];
+    if (reference && REFERENCE_RE.test(reference)) parts.push(`ref=${reference}`);
+    if (this.#siteKey && SITE_KEY_RE.test(this.#siteKey)) parts.push(`k=${this.#siteKey}`);
+    return base + (parts.length ? "#" + parts.join("&") : "");
+  }
+
+  /** The JSON body of a refusal: {error: "refused", reference, contact, help}. The same for every cause. */
+  refusal(verdict: Verdict, language?: string | null): Refusal {
+    const out: Omit<Refusal, "help"> & { help?: string } = { error: "refused" };
+    if (verdict.reference) out.reference = verdict.reference;
+    if (this.#contactUrl) out.contact = this.#contactUrl;
+    out.help = this.helpUrl(verdict.reference, language);   // last: the same order of keys in every SDK
+    return out as Refusal;
+  }
+
+  /** The refusal message in plain text: neutral, with the reference, your contact page and the help page. */
+  refusalText(verdict: Verdict, language?: string | null): string {
+    const [msg, ref, contact, , help] = MESSAGES[lang(language ?? this.#lang)];
+    const out = [msg];
+    if (verdict.reference) out.push(ref.replace("{ref}", verdict.reference));
+    if (this.#contactUrl) out.push(contact.replace("{url}", () => this.#contactUrl as string));
+    out.push(`${help} ${this.helpUrl(verdict.reference, language)}`);
+    return out.join(" ");
+  }
+
+  /** The refusal message as an HTML paragraph (class tyler-refusal), escaped, ready to show in a form. */
+  refusalHtml(verdict: Verdict, language?: string | null): string {
+    const [msg, ref, , contact, help] = MESSAGES[lang(language ?? this.#lang)];
+    const out = [esc(msg)];
+    if (verdict.reference) out.push(esc(ref).replace("{ref}", `<code>${verdict.reference}</code>`));
+    if (this.#contactUrl) out.push(`<a href="${esc(this.#contactUrl)}">${esc(contact)}</a>.`);
+    out.push(`<a href="${esc(this.helpUrl(verdict.reference, language))}" target="_blank" rel="noopener noreferrer">${esc(help)}</a>`);
+    return `<p class="tyler-refusal">${out.join(" ")}</p>`;
   }
 
   /** Asks Tyler whether the visitor who sent this request looks human. Never throws. */

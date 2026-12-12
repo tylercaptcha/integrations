@@ -109,6 +109,16 @@ function sanitize_settings( $input ): array {
 		$new['known'] = array_keys( forms() );
 		add_settings_error( OPTION, 'saved', __( 'Forms saved.', 'tyler-captcha' ), 'success' );
 	}
+	if ( isset( $input['contact_sent'] ) ) {   // the refusal message of the settings page
+		$typed = is_string( $input['contact'] ?? null ) ? trim( $input['contact'] ) : '';
+		$url   = '' === $typed ? '' : esc_url_raw( $typed, array( 'http', 'https' ) );
+		if ( '' !== $typed && '' === $url ) {
+			add_settings_error( OPTION, 'contact', __( 'The contact page must be an address starting with https:// or http://.', 'tyler-captcha' ), 'error' );
+		} else {
+			$new['contact'] = $url;
+			add_settings_error( OPTION, 'saved', __( 'Refusal message saved.', 'tyler-captcha' ), 'success' );
+		}
+	}
 	if ( isset( $input['keys_sent'] ) ) {   // the keys of the settings page
 		$new['site_key'] = $text( 'site_key' ) ?: $new['site_key'];
 		$new['secret']   = $text( 'secret' ) ?: $new['secret'];   // never sent back to the page: empty keeps it
@@ -125,6 +135,7 @@ function sanitize_settings( $input ): array {
 		'secret'   => $new['secret'],
 		'forms'    => $new['forms'],
 		'known'    => $new['known'],
+		'contact'  => $new['contact'],
 	);
 }
 
@@ -383,6 +394,25 @@ function settings_page() {
 				<?php submit_button( __( 'Save', 'tyler-captcha' ), 'primary', 'submit', false ); ?>
 				<button type="button" class="button" id="tyler-test"><?php esc_html_e( 'Check the connection', 'tyler-captcha' ); ?></button>
 				<span class="tyler-test-result" role="status" aria-live="polite"></span>
+			</div>
+		</form>
+
+		<form method="post" action="options.php" class="tyler-panel" id="tyler-refusal">
+			<?php settings_fields( OPTION ); ?>
+			<input type="hidden" name="<?php echo esc_attr( OPTION ); ?>[contact_sent]" value="1">
+			<h2><?php esc_html_e( 'Refusal message', 'tyler-captcha' ); ?></h2>
+			<p><?php esc_html_e( 'When a visitor is refused, the message gives a reference to quote when contacting you, a link to the Tyler Captcha help page and, if set, your contact page. Find the visit by its reference in the console.', 'tyler-captcha' ); ?></p>
+			<?php $suggested = null === settings()['contact'] ? contact_suggestion() : ''; ?>
+			<div class="tyler-field">
+				<label for="tyler-contact"><?php esc_html_e( 'Contact page', 'tyler-captcha' ); ?></label>
+				<input class="regular-text code" id="tyler-contact" type="url" name="<?php echo esc_attr( OPTION ); ?>[contact]" value="<?php echo esc_attr( '' !== $suggested ? $suggested : contact_url() ); ?>" placeholder="<?php echo esc_attr( home_url( '/contact/' ) ); ?>" spellcheck="false">
+				<p class="description">
+					<?php if ( '' !== $suggested ) : ?><?php esc_html_e( 'Proposed: your page "contact". Save to use it, or empty the field for none.', 'tyler-captcha' ); ?><?php else : ?><?php esc_html_e( 'Leave empty for none.', 'tyler-captcha' ); ?><?php endif; ?>
+					<?php esc_html_e( 'To show it on the help page as well, set it in the console too (your site, Contact page).', 'tyler-captcha' ); ?>
+				</p>
+			</div>
+			<div class="tyler-actions">
+				<?php submit_button( __( 'Save', 'tyler-captcha' ), 'primary', 'submit', false ); ?>
 			</div>
 		</form>
 

@@ -110,6 +110,10 @@ msgid "Tyler Captcha processes this data on behalf of the website, as a processo
 msgstr "Tyler Captcha traite ces données pour le compte du site, en tant que sous-traitant au sens du RGPD, sur des serveurs situés en France. Aucune adresse IP n’est conservée en clair, et les identifiants transmis par le site sont remplacés par des empreintes à clé."
 
 #. Found in description paragraph.
+msgid "<strong>When a submission is refused</strong>, the message links to the Tyler Captcha help page, <code>https://tylercaptcha.com/en/blocked/</code> (or <code>/blocked/</code> in French). The reference of the visit and your site key are in the fragment of the link (after <code>#</code>), which the browser does not send; the page then asks <code>https://api.tylercaptcha.com</code> for the name and contact page of your site, if you set one in the console. Nothing is sent unless the visitor follows the link."
+msgstr "<strong>Quand un envoi est refusé</strong>, le message renvoie vers la page d’aide de Tyler Captcha, <code>https://tylercaptcha.com/blocked/</code> (ou <code>/en/blocked/</code> en anglais). La référence de la visite et la clé de votre site sont dans le fragment du lien (après <code>#</code>), que le navigateur n’envoie pas ; la page demande ensuite à <code>https://api.tylercaptcha.com</code> le nom et la page de contact de votre site, si vous l’avez indiquée dans la console. Rien n’est envoyé si le visiteur ne suit pas le lien."
+
+#. Found in description paragraph.
 msgid "<strong>From your server</strong>, the plugin calls <code>https://api.tylercaptcha.com</code>:"
 msgstr "<strong>Depuis votre serveur</strong>, l’extension appelle <code>https://api.tylercaptcha.com</code> :"
 
@@ -257,6 +261,10 @@ msgstr "Nouvelle administration : un menu Tyler Captcha avec un tableau de bord 
 #, gp-priority: low
 msgid "The Tyler Captcha script now loads with async: if Tyler is slow to answer, your pages no longer wait for it."
 msgstr "Le script de Tyler Captcha se charge désormais en async : si Tyler Captcha tarde à répondre, vos pages ne l’attendent plus."
+
+#. Found in changelog list item.
+msgid "The refusal message gives the visitor a reference to quote when contacting you (find the visit with it in the console), a link to the Tyler Captcha help page and, if set, your contact page (new setting, Refusal message). Contact Form 7 shows the same message instead of its spam message."
+msgstr "Le message de refus donne au visiteur une référence à citer s’il vous contacte (vous retrouvez la visite avec elle dans la console), un lien vers la page d’aide de Tyler Captcha et, si vous l’indiquez, votre page de contact (nouveau réglage, Message de refus). Contact Form 7 affiche ce même message au lieu de son message de spam."
 
 #. Found in changelog list item.
 msgid "External services: the e-mail address of the sender of a Contact Form 7 message is listed among the data sent."

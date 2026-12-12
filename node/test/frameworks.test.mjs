@@ -44,7 +44,7 @@ async function scenarios(post, calls) {
   const n = calls.length;
   r = await post("/contact", form({ email: "a@example.com" }));        // no token: never reaches Tyler
   assert.equal(r.status, 403);
-  assert.deepEqual(await r.json(), { error: "refused" });
+  assert.deepEqual(await r.json(), { error: "refused", help: "https://tylercaptcha.com/en/blocked/" });
   assert.equal(calls.length, n);
   assert.equal((await post("/contact", form({ tyler_token: "bad.x" }))).status, 403);
 
@@ -122,7 +122,7 @@ test("web Request (Next.js route handlers, Hono, Bun, Deno, Workers)", async () 
     }
     if (options.custom && verdict.blocked) return new Response("custom block", { status: 400 });
     if (!verdict.allowed && !(options.lenient && verdict.needsChallenge)) {
-      return Response.json({ error: "refused" }, { status: 403 });
+      return Response.json(tyler.refusal(verdict), { status: 403 });
     }
     return Response.json({ decision: verdict.decision });
   };

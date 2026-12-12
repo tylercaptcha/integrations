@@ -77,6 +77,15 @@ export class Verdict {
     return Boolean(this.raw.test);
   }
 
+  /**
+   * Reference of the visit (8 characters): the only field you may show a refused visitor, who gives it to you when
+   * contacting you; you find the visit in the console with it. Null without a verdict of Tyler.
+   */
+  get reference(): string | null {
+    const value = this.raw.reference;
+    return typeof value === "string" && /^[0-9a-f]{8}$/.test(value) ? value : null;
+  }
+
   /** Signed reference of this verification, for loginResult() within 10 minutes. */
   get ref(): string | null {
     return typeof this.raw.ref === "string" ? this.raw.ref : null;

@@ -4,7 +4,7 @@ Tags: captcha, anti-spam, spam, contact form 7, login
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.2
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -47,6 +47,8 @@ When a user is deleted from WordPress, the plugin asks Tyler Captcha to forget t
 This plugin relies on Tyler Captcha, a bot detection service operated by Simon Bressier EI (France). It does nothing until you enter the keys of a site created in the Tyler Captcha console, which requires an account.
 
 **In the visitor's browser**, on the pages that show a protected form, the plugin loads the Tyler Captcha script from `https://js.tylercaptcha.com/v1/api.js`. When the form is sent, the script sends to Tyler Captcha technical information about the network connection (including the IP address), the browser and the device, and how the page and the form are used, without their content. It never reads what is typed, nor any password field.
+
+**When a submission is refused**, the message links to the Tyler Captcha help page, `https://tylercaptcha.com/en/blocked/` (or `/blocked/` in French). The reference of the visit and your site key are in the fragment of the link (after `#`), which the browser does not send; the page then asks `https://api.tylercaptcha.com` for the name and contact page of your site, if you set one in the console. Nothing is sent unless the visitor follows the link.
 
 **From your server**, the plugin calls `https://api.tylercaptcha.com`:
 
@@ -97,6 +99,9 @@ Yes. The script is marked so that optimization plugins (such as Cloudflare Rocke
 The plugin is free and open source. Tyler Captcha is free up to 2,000 verifications a month, without a credit card; see [the pricing](https://tylercaptcha.com/en/pricing/).
 
 == Changelog ==
+
+= 0.4.0 =
+* The refusal message gives the visitor a reference to quote when contacting you (find the visit with it in the console), a link to the Tyler Captcha help page and, if set, your contact page (new setting, Refusal message). Contact Form 7 shows the same message instead of its spam message.
 
 = 0.3.2 =
 * External services: the e-mail address of the sender of a Contact Form 7 message is listed among the data sent.

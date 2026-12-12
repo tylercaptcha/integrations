@@ -1,4 +1,4 @@
-export const VERSION = "0.1.1";
+export const VERSION = "0.2.0";
 export const API_URL = "https://api.tylercaptcha.com";
 
 /** The form fields and the headers the Tyler Captcha script uses. */
