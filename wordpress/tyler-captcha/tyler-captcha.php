@@ -3,7 +3,7 @@
  * Plugin Name:       Tyler Captcha
  * Plugin URI:        https://tylercaptcha.com/en/integrations/
  * Description:       Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7.
- * Version:           0.3.2
+ * Version:           0.4.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Tyler Captcha
@@ -64,6 +64,7 @@ function init() {
 	if ( defined( 'WPCF7_VERSION' ) && form_enabled( 'contact_form_7' ) ) {
 		add_filter( 'wpcf7_form_additional_atts', __NAMESPACE__ . '\cf7_attributes' );
 		add_filter( 'wpcf7_spam', __NAMESPACE__ . '\check_cf7', 10, 2 );
+		add_filter( 'wpcf7_display_message', __NAMESPACE__ . '\cf7_message', 10, 2 );
 	}
 }
 
@@ -77,7 +78,20 @@ function settings(): array {
 		// The forms offered when the settings were saved (those of 0.2 before it was recorded): a form added since,
 		// by an update or a plugin activated later (Contact Form 7), starts protected, like on a new install
 		'known'    => array( 'login', 'signup', 'password_reset', 'comment' ),
+		// The site's contact page, in the refusal message; null until the settings page saved it (see contact_url())
+		'contact'  => null,
 	);
+}
+
+/** The site's contact page in the refusal message: what the settings page saved, none by default. */
+function contact_url(): string {
+	return (string) settings()['contact'];
+}
+
+/** A contact page to propose before one is saved: the page whose slug is "contact", if there is one. */
+function contact_suggestion(): string {
+	$page = get_page_by_path( 'contact' );
+	return $page ? (string) get_permalink( $page ) : '';
 }
 
 function site_key(): string {
@@ -244,14 +258,72 @@ function check_cf7( $spam, $submission = null ) {
 	return true;
 }
 
+/** A message refused by Tyler Captcha: the refusal message instead of Contact Form 7's own spam message. */
+function cf7_message( $message, $status ) {
+	$result = verdict( 'contact_form_7' );
+	return 'spam' === $status && null !== $result && 'allow' !== $result ? refusal_text() : $message;
+}
+
 function is_login_page_post(): bool {
 	return did_action( 'login_init' ) && isset( $_SERVER['REQUEST_METHOD'] )
 		&& 'POST' === sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) );
 }
 
-/** The same message whatever the reason: a bot must not learn why it was refused. */
+/**
+ * The same message whatever the reason: a bot must not learn why it was refused. It gives the reference to quote
+ * (the site finds the visit with it in the console), the site's contact page if set, and Tyler Captcha's help page.
+ */
 function refusal(): string {
-	return __( '<strong>Error:</strong> Your request could not be verified. Please try again.', 'tyler-captcha' );
+	$out = array( __( '<strong>Error:</strong> Your request could not be verified.', 'tyler-captcha' ) );
+	if ( '' !== reference() ) {
+		/* translators: %s: the reference of the visit, 8 characters */
+		$out[] = sprintf( esc_html__( 'Reference: %s.', 'tyler-captcha' ), '<code>' . esc_html( reference() ) . '</code>' );
+	}
+	if ( '' !== contact_url() ) {
+		$out[] = '<a href="' . esc_url( contact_url() ) . '">' . esc_html__( 'Contact us', 'tyler-captcha' ) . '</a>.';
+	}
+	$out[] = '<a href="' . esc_url( help_url() ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'What can I do?', 'tyler-captcha' ) . '</a>';
+	return implode( ' ', $out );
+}
+
+/** The refusal message in plain text, for Contact Form 7 (which shows its messages as text). */
+function refusal_text(): string {
+	$out = array( __( 'Your submission could not be verified.', 'tyler-captcha' ) );
+	if ( '' !== reference() ) {
+		/* translators: %s: the reference of the visit, 8 characters */
+		$out[] = sprintf( __( 'Reference: %s.', 'tyler-captcha' ), reference() );
+	}
+	if ( '' !== contact_url() ) {
+		/* translators: %s: the address of the site's contact page */
+		$out[] = sprintf( __( 'Contact us: %s.', 'tyler-captcha' ), contact_url() );
+	}
+	$out[] = __( 'What can I do?', 'tyler-captcha' ) . ' ' . help_url();
+	return implode( ' ', $out );
+}
+
+/**
+ * Tyler Captcha's help page for a refused visitor, in French or English. The reference and the site key go in the
+ * fragment: never sent to a server; the page shows the contact page set in the console for this site.
+ */
+function help_url(): string {
+	$url   = 0 === strpos( determine_locale(), 'fr' ) ? 'https://tylercaptcha.com/blocked/' : 'https://tylercaptcha.com/en/blocked/';
+	$parts = array();
+	if ( '' !== reference() ) {
+		$parts[] = 'ref=' . reference();
+	}
+	if ( preg_match( '/^[A-Za-z0-9_]{4,64}$/D', site_key() ) ) {
+		$parts[] = 'k=' . site_key();
+	}
+	return $url . ( $parts ? '#' . implode( '&', $parts ) : '' );
+}
+
+/** The reference of the visit given by Tyler Captcha in this request ('' if none); with $set, records it. */
+function reference( ?string $set = null ): string {
+	static $reference = '';
+	if ( null !== $set ) {
+		$reference = preg_match( '/^[0-9a-f]{8}$/D', $set ) ? $set : '';
+	}
+	return $reference;
 }
 
 /** Account behind a typed login: its internal id, or a hash when no account matches. */
@@ -345,6 +417,7 @@ function decide( string $action, array $details ): string {
 	if ( ! $answer['success'] ) {
 		return $no_token;
 	}
+	reference( is_string( $answer['reference'] ?? null ) ? $answer['reference'] : '' );
 
 	quota_reached( 'quota_exceeded' === ( $answer['status'] ?? '' ) );
 	$now = 'enforce' === ( $answer['mode'] ?? '' ) && empty( $answer['test'] ) && 'score_only' !== ( $answer['decision'] ?? '' );

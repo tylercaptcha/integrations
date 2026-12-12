@@ -20,7 +20,8 @@ export interface MiddlewareOptions<Reject> {
   sendRemoteIp?: boolean;
   /** Pass challenge verdicts on to your route instead of answering for you (see the README). */
   allowChallenge?: boolean;
-  /** Answer a refusal yourself; by default, HTTP 403 with {"error": "refused"}. */
+  /** Answer a refusal yourself; by default, HTTP 403 with tyler.refusal(verdict): {"error": "refused", "reference",
+   *  "contact", "help"}. */
   onReject?: Reject;
 }
 
@@ -124,7 +125,7 @@ export function expressMiddleware(tyler: TylerClient, options: MiddlewareOptions
       if (outcome === "next") next();
       else if (outcome === "challenge") res.status(409).json({ challenge: true });
       else if (options.onReject) await options.onReject(verdict, req, res, next);
-      else res.status(403).json({ error: "refused" });
+      else res.status(403).json(tyler.refusal(verdict));
     } catch (e) {
       next(e);
     }
@@ -138,6 +139,6 @@ export function fastifyPreHandler(tyler: TylerClient, options: MiddlewareOptions
     if (outcome === "next") return undefined;
     if (outcome === "challenge") return reply.code(409).send({ challenge: true });
     if (options.onReject) return options.onReject(verdict, request, reply);
-    return reply.code(403).send({ error: "refused" });
+    return reply.code(403).send(tyler.refusal(verdict));
   };
 }

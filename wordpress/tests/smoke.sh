@@ -66,6 +66,12 @@ wp option update tyler_captcha_enforced '{"login":true}' --format=json --quiet
 status=$(login)
 [ "$status" = 200 ] || fail "login without token while protected: HTTP $status, expected the form again"
 contains "$(cat "$DIR/login.html")" 'could not be verified' "no refusal message"
+# No token, so no reference; the help page with the site key; no contact page until one is set
+contains "$(cat "$DIR/login.html")" 'https://tylercaptcha.com/en/blocked/#k=tk_pub_smoke' "no link to the help page"
+grep -qF 'Contact us' "$DIR/login.html" && fail "a contact link although none is set"
+wp eval '$o = get_option( "tyler_captcha" ); $o["contact"] = "https://example.test/contact/"; update_option( "tyler_captcha", $o );'
+login >/dev/null
+contains "$(cat "$DIR/login.html")" '<a href="https://example.test/contact/">Contact us</a>' "no contact link in the refusal"
 grep -q 'wordpress_logged_in' "$JAR" && fail "logged in without a token while protected"
 # Observation: let through
 wp option update tyler_captcha_enforced '{"login":false}' --format=json --quiet
@@ -84,16 +90,19 @@ page_id=$(wp post create --post_type=page --post_status=publish --post_title=Con
 page=$(curl -fs "$URL/?page_id=$page_id")
 contains "$page" 'data-tyler-action="contact_form_7"' "Contact Form 7 form not marked (a form added after the settings starts protected)"
 contains "$page" 'js.tylercaptcha.com/v1/api.js' "client script not loaded with Contact Form 7"
-cf7() {   # sends the form as CF7's script does; prints CF7's status
+cf7() {   # sends the form as CF7's script does; prints CF7's status (or the field given, such as message)
 	curl -fs "$URL/?rest_route=/contact-form-7/v1/contact-forms/$form/feedback" \
 		-F _wpcf7="$form" -F _wpcf7_version="$(wp eval 'echo WPCF7_VERSION;')" -F _wpcf7_locale=en_US \
 		-F _wpcf7_unit_tag="wpcf7-f$form-p$page_id-o1" -F _wpcf7_container_post="$page_id" \
 		-F your-name=Smoke -F your-email=smoke@example.test -F your-subject=Smoke -F your-message=Hello \
-		| php -r 'echo json_decode(stream_get_contents(STDIN), true)["status"] ?? "?";'
+		| php -r 'echo json_decode(stream_get_contents(STDIN), true)[$argv[1]] ?? "?";' "${1:-status}"
 }
 wp option update tyler_captcha_enforced '{"login":false,"contact_form_7":true}' --format=json --quiet
 status=$(cf7)
 [ "$status" = spam ] || fail "Contact Form 7 without token while protected: status $status, expected spam"
+message=$(cf7 message)
+contains "$message" 'Your submission could not be verified.' "Contact Form 7: not the refusal message"
+contains "$message" 'Contact us: https://example.test/contact/.' "Contact Form 7: no contact page in the message"
 wp option update tyler_captcha_enforced '{"login":false,"contact_form_7":false}' --format=json --quiet
 status=$(cf7)
 [ "$status" != spam ] || fail "Contact Form 7 in observation refused as spam"
@@ -105,6 +114,7 @@ for page in tyler-captcha tyler-captcha-settings; do
 	contains "$html" 'tyler-header' "admin page $page not rendered"
 done
 contains "$(curl -fs -b "$JAR" "$URL/wp-admin/admin.php?page=tyler-captcha")" 'tyler-status--watch' "dashboard: observation expected"
+contains "$(curl -fs -b "$JAR" "$URL/wp-admin/admin.php?page=tyler-captcha-settings")" 'value="https://example.test/contact/"' "settings: contact page not shown"
 curl -s -b "$JAR" -o /dev/null -w '%{redirect_url}' "$URL/wp-admin/options-general.php?page=tyler-captcha" \
 	| grep -qF 'page=tyler-captcha-settings' || fail "the old settings address does not redirect"
 

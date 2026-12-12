@@ -30,6 +30,31 @@ API_URL = "https://api.tylercaptcha.com"
 # A token is base64url.base64url, ASCII: anything else the visitor sent counts as missing, and never reaches Tyler
 _TOKEN_RE = re.compile(r"[A-Za-z0-9_=-]+\.[A-Za-z0-9_=-]+")
 _CONTEXT = ("subject", "account", "remote_ip", "login_result")
+HELP_URL = "https://tylercaptcha.com/blocked/"        # the help page of a refused visitor, in French
+HELP_URL_EN = "https://tylercaptcha.com/en/blocked/"  # in English, for every other language
+_REFERENCE_RE = re.compile(r"[0-9a-f]{8}")
+_SITE_KEY_RE = re.compile(r"[A-Za-z0-9_]{4,64}")
+# The refusal message, in the languages of the widget: message, reference, contact (text, link), help
+MESSAGES = {
+    "en": ("Your submission could not be verified.", "Reference: {ref}.", "Contact the site: {url}.",
+           "Contact the site", "What can I do?"),
+    "fr": ("Votre envoi n'a pas pu être vérifié.", "Référence : {ref}.", "Contacter le site : {url}.",
+           "Contacter le site", "Que faire ?"),
+    "de": ("Ihre Übermittlung konnte nicht überprüft werden.", "Referenz: {ref}.", "Website kontaktieren: {url}.",
+           "Website kontaktieren", "Was kann ich tun?"),
+    "es": ("No se ha podido verificar su envío.", "Referencia: {ref}.", "Contactar con el sitio: {url}.",
+           "Contactar con el sitio", "¿Qué puedo hacer?"),
+}
+
+
+def _lang(lang: str | None) -> str:
+    code = (lang or "").strip().lower()[:2]
+    return code if code in MESSAGES else "en"
+
+
+def _esc(text: str) -> str:
+    """HTML escaping shared by every SDK: & < > " (attributes are double-quoted)."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
 def _clean_token(value: object, max_length: int) -> str | None:
@@ -52,6 +77,7 @@ class Verdict:
     unavailable: bool = False     # Tyler unreachable or not answering with a verdict: the request was let through
     ref: str | None = None        # for login_result(), within 10 minutes
     test: bool = False            # verified with the test key: never blocks
+    reference: str | None = None  # the visit's reference (8 characters): the only field to show a refused visitor
 
     @property
     def is_human(self) -> bool:
@@ -69,6 +95,10 @@ class Verdict:
         return self.mode == "enforce" and not self.test and self.decision != "score_only"
 
 
+def _reference(value: object) -> str | None:
+    return value if isinstance(value, str) and _REFERENCE_RE.fullmatch(value) else None
+
+
 class TylerClient:
     """Rules of the integration guide, shared by every SDK (conformance/cases.json):
     - Tyler unreachable, or an answer that is not a verdict: allowed (fail_open), Verdict.unavailable;
@@ -76,16 +106,23 @@ class TylerClient:
     - quota of the plan used up: allowed, Verdict.quota_exceeded."""
 
     def __init__(self, base_url: str, secret: str, *, timeout: float = 3.0, fail_open: bool = True,
-                 strict: bool = True, site_key: str | None = None,
-                 transport: httpx.AsyncBaseTransport | None = None):
+                 strict: bool = True, site_key: str | None = None, contact_url: str | None = None,
+                 lang: str = "en", transport: httpx.AsyncBaseTransport | None = None):
         """fail_open: when Tyler is unreachable, let requests through (True) or block them (False).
         strict: refuse a missing or refused token (True), or let it through for the observation phase (False).
-        site_key: the public key, needed by login_result() and forget_account()."""
+        site_key: the public key, needed by login_result() and forget_account(); also put in help_url(), for the
+                  help page to show your contact page (set in the console).
+        contact_url: your contact page (https://… or a path such as /contact), in the refusal message.
+        lang: language of the refusal message by default: en, fr, de or es."""
+        if contact_url is not None and not re.match(r"(https?://|/(?!/))", contact_url):
+            raise ValueError("Tyler Captcha: contact_url must start with https://, http:// or /")
         self._http = httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=timeout, transport=transport)
         self._secret = secret
         self._fail_open = fail_open
         self._strict = strict
         self._site_key = site_key
+        self._contact_url = contact_url or None
+        self._lang = _lang(lang)
 
     async def aclose(self) -> None:
         await self._http.aclose()
@@ -128,6 +165,7 @@ class TylerClient:
             ok=action == "allow", action=action, score=d.get("score"), reasons=list(d.get("reasons") or []),
             would_action=d.get("would_action"), mode=d.get("mode"), decision=d.get("decision"),
             status=d.get("status"), ref=d.get("ref"), test=bool(d.get("test")),
+            reference=_reference(d.get("reference")),
         )
         if verdict.quota_exceeded:
             log.error("Tyler Captcha: monthly quota reached, forms are let through unchecked")
@@ -147,6 +185,52 @@ class TylerClient:
         d, _ = await self._call("/api/account/forget",
                                 {"sk": self._need_site_key(), "secret": self._secret, "account": account})
         return bool(d and d.get("success") is True)
+
+    def help_url(self, reference: str | None = None, lang: str | None = None) -> str:
+        """Tyler Captcha's help page for a refused visitor: what to try, then how to contact you. The reference
+        and the site key go in the fragment (#…), never sent to a server."""
+        base = HELP_URL if _lang(lang or self._lang) == "fr" else HELP_URL_EN
+        parts = []
+        if _reference(reference):
+            parts.append(f"ref={reference}")
+        if self._site_key and _SITE_KEY_RE.fullmatch(self._site_key):
+            parts.append(f"k={self._site_key}")
+        return base + ("#" + "&".join(parts) if parts else "")
+
+    def refusal(self, verdict: Verdict, lang: str | None = None) -> dict[str, str]:
+        """The JSON body of a refusal: {"error": "refused", "reference", "contact", "help"}. Nothing about the
+        cause: the same for every refusal."""
+        out = {"error": "refused"}
+        if verdict.reference:
+            out["reference"] = verdict.reference
+        if self._contact_url:
+            out["contact"] = self._contact_url
+        out["help"] = self.help_url(verdict.reference, lang)
+        return out
+
+    def refusal_text(self, verdict: Verdict, lang: str | None = None) -> str:
+        """The refusal message in plain text (e-mail, flash message): neutral, with the reference, your contact
+        page and the help page."""
+        msg, ref, contact, _, help_ = MESSAGES[_lang(lang or self._lang)]
+        out = [msg]
+        if verdict.reference:
+            out.append(ref.format(ref=verdict.reference))
+        if self._contact_url:
+            out.append(contact.format(url=self._contact_url))
+        out.append(f"{help_} {self.help_url(verdict.reference, lang)}")
+        return " ".join(out)
+
+    def refusal_html(self, verdict: Verdict, lang: str | None = None) -> str:
+        """The refusal message as an HTML paragraph (class tyler-refusal), escaped, ready to show in a form."""
+        msg, ref, _, contact, help_ = MESSAGES[_lang(lang or self._lang)]
+        out = [_esc(msg)]
+        if verdict.reference:
+            out.append(_esc(ref).replace("{ref}", f"<code>{verdict.reference}</code>"))
+        if self._contact_url:
+            out.append(f'<a href="{_esc(self._contact_url)}">{_esc(contact)}</a>.')
+        out.append(f'<a href="{_esc(self.help_url(verdict.reference, lang))}" target="_blank" '
+                   f'rel="noopener noreferrer">{_esc(help_)}</a>')
+        return '<p class="tyler-refusal">' + " ".join(out) + "</p>"
 
     @staticmethod
     def account_value(internal_id: str | None, typed_login: str = "") -> str:

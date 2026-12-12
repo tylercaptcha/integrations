@@ -47,6 +47,11 @@ only appear when the plugin verifies the token.
 | `block`, missing or invalid token | refused | spam folder |
 | Tyler Captcha unreachable | goes through, written to the PHP log | goes through, written to the PHP log |
 
+A refused visitor reads a neutral message, the same whatever the cause, with the reference of the visit to quote when
+contacting you (find it in the console, Visits), your contact page if set (Settings, Refusal message; the page whose
+slug is `contact` is proposed), and a link to the Tyler Captcha help page, which sends them back to you. Contact Form
+7 shows this message instead of its own spam message.
+
 Without a valid token, the answer of Tyler Captcha does not say whether the protection is on: the plugin relies on
 the last successful verification of the same form. A change of mode therefore applies from the first verified
 submission.

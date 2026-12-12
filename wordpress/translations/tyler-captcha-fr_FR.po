@@ -35,8 +35,49 @@ msgstr "Mot de passe oublié"
 msgid "Comments"
 msgstr "Commentaires"
 
-msgid "<strong>Error:</strong> Your request could not be verified. Please try again."
-msgstr "<strong>Erreur :</strong> votre envoi n’a pas pu être vérifié. Réessayez."
+msgid "<strong>Error:</strong> Your request could not be verified."
+msgstr "<strong>Erreur :</strong> votre envoi n’a pas pu être vérifié."
+
+msgid "Your submission could not be verified."
+msgstr "Votre envoi n’a pas pu être vérifié."
+
+#. translators: %s: the reference of the visit, 8 characters
+msgid "Reference: %s."
+msgstr "Référence : %s."
+
+msgid "Contact us"
+msgstr "Nous contacter"
+
+#. translators: %s: the address of the site's contact page
+msgid "Contact us: %s."
+msgstr "Nous contacter : %s."
+
+msgid "What can I do?"
+msgstr "Que faire ?"
+
+msgid "Refusal message"
+msgstr "Message de refus"
+
+msgid "When a visitor is refused, the message gives a reference to quote when contacting you, a link to the Tyler Captcha help page and, if set, your contact page. Find the visit by its reference in the console."
+msgstr "Quand un visiteur est refusé, le message lui donne une référence à citer s’il vous contacte, un lien vers la page d’aide de Tyler Captcha et, si vous l’indiquez, votre page de contact. Retrouvez la visite par sa référence dans la console."
+
+msgid "Contact page"
+msgstr "Page de contact"
+
+msgid "Proposed: your page \"contact\". Save to use it, or empty the field for none."
+msgstr "Proposée : votre page « contact ». Enregistrez pour l’utiliser, ou videz le champ pour n’en mettre aucune."
+
+msgid "Leave empty for none."
+msgstr "Laissez vide pour n’en mettre aucune."
+
+msgid "To show it on the help page as well, set it in the console too (your site, Contact page)."
+msgstr "Pour l’afficher aussi sur la page d’aide, indiquez-la également dans la console (votre site, Page de contact)."
+
+msgid "The contact page must be an address starting with https:// or http://."
+msgstr "La page de contact doit être une adresse commençant par https:// ou http://."
+
+msgid "Refusal message saved."
+msgstr "Message de refus enregistré."
 
 msgid "Dashboard"
 msgstr "Tableau de bord"

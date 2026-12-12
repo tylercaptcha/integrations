@@ -67,7 +67,8 @@ app.post("/contact", tyler.express({ action: "contact", subjectField: "email" })
 ```
 
 The middleware reads the token (the `tyler_token` field or the `X-Tyler-Token` header), verifies it, and answers
-HTTP 403 `{"error": "refused"}` unless the visitor is allowed. It works with Express 4 and 5; the field needs a body
+HTTP 403 with `tyler.refusal(verdict)` (`{"error": "refused", "reference", "contact", "help"}`, see
+[The refusal message](#the-refusal-message)) unless the visitor is allowed. It works with Express 4 and 5; the field needs a body
 parser before it, the header does not.
 
 - `action`: the form's `data-tyler-action`. Always give it: its settings in the console apply.
@@ -100,7 +101,7 @@ import { tyler } from "@/lib/tyler";   // export const tyler = new TylerClient(p
 export async function POST(request: Request) {
   const verdict = await tyler.verifyRequest(request, { action: "contact", subjectField: "email" });
   if (verdict.needsChallenge) return Response.json({ challenge: true }, { status: 409 });
-  if (!verdict.allowed) return Response.json({ error: "refused" }, { status: 403 });
+  if (!verdict.allowed) return Response.json(tyler.refusal(verdict), { status: 403 });
   const data = await request.json();
   // … handle the form
 }
@@ -167,6 +168,26 @@ protection on in the console.
 Never show the visitor why they were refused: the same neutral message for every refusal. `verdict.reasons`,
 `verdict.score`, `verdict.wouldAction` and `verdict.error` are for your logs only.
 
+## The refusal message
+
+A refused visitor needs a way out. `verdict.reference` is the reference of the visit (8 characters, null without a
+token): the only field you may show them. They quote it when contacting you, and you find the visit with it in the
+console (Visits). The client builds the message for you:
+
+```js
+const tyler = new TylerClient(secret, { siteKey: "tk_pub_…", contactUrl: "/contact", lang: "en" });
+
+tyler.refusal(verdict);       // {error: "refused", reference, contact, help}: the default answer of the middlewares
+tyler.refusalText(verdict);   // "Your submission could not be verified. Reference: 3f9a12c0. Contact the site: /contact. What can I do? https://…"
+tyler.refusalHtml(verdict);   // the same as an escaped <p class="tyler-refusal">, with links
+tyler.helpUrl(verdict.reference);
+```
+
+The help page (`https://tylercaptcha.com/blocked/` in French, `/en/blocked/` otherwise) tells the visitor what to try
+and sends them back to you, never to Tyler Captcha; with `siteKey`, it shows the contact page set in the console for
+your site. The reference and the key are in the fragment of the address, which the browser does not send. Languages:
+`en`, `fr`, `de`, `es` (option `lang`, or the second argument of each method).
+
 ## The challenge
 
 Usually there is nothing to do: when Tyler already hesitates as the visitor sends the form, the script opens the
@@ -211,7 +232,9 @@ identifier itself never leaves your server. When an account is deleted: `await t
 
 ```js
 new TylerClient(secret, {
-  siteKey: "tk_pub_…",   // for loginResult(), forgetAccount(), checkKeys()
+  siteKey: "tk_pub_…",   // for loginResult(), forgetAccount(), checkKeys(); in helpUrl()
+  contactUrl: "/contact", // your contact page (https://… or a path), in the refusal message
+  lang: "en",            // language of the refusal message: en, fr, de, es
   strict: true,          // false: a missing or refused token is let through (observation)
   timeout: 3000,         // milliseconds, past which the request is let through
   logger: (level, message) => { /* … */ },   // console.warn / console.error by default
