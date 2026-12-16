@@ -3,7 +3,7 @@
  * Plugin Name:       Tyler Captcha
  * Plugin URI:        https://tylercaptcha.com/en/integrations/
  * Description:       Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7.
- * Version:           0.4.0
+ * Version:           0.4.1
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Tyler Captcha
@@ -134,10 +134,15 @@ function form_enabled( string $action ): bool {
  *
  * Script printed inside a form to mark it for t.js: WordPress has no hook on the attributes of its <form> tags.
  * After a "challenge" decision, data-tyler-challenge makes t.js open the challenge at the next submission.
+ * The comment form sits under every post, read by visitors who never comment: data-tyler-lazy, so that t.js contacts
+ * Tyler only once the visitor starts a comment, not when the post loads.
  */
 function form_marker( string $action ): string {
 	wp_enqueue_script( 'tyler-captcha', script_url(), array(), null, array( 'in_footer' => true, 'strategy' => 'async' ) );   // phpcs:ignore WordPress.WP.EnqueuedResourceParameters
 	$attributes = array( 'data-tyler' => '', 'data-tyler-action' => $action );
+	if ( 'comment' === $action ) {
+		$attributes['data-tyler-lazy'] = '';
+	}
 	if ( 'challenge' === verdict( $action ) ) {
 		$attributes['data-tyler-challenge'] = '';
 	}

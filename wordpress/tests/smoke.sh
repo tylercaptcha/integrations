@@ -52,6 +52,11 @@ contains "$tag" ' async' "client script not loaded with async"
 grep -q ' defer' <<<"$tag" && fail "client script loaded with defer: $tag"
 contains "$(curl -fs "$URL/wp-login.php?action=register")" '"data-tyler-action":"signup"' "registration form not marked"
 contains "$(curl -fs "$URL/wp-login.php?action=lostpassword")" '"data-tyler-action":"password_reset"' "lost password form not marked"
+# The comment form, under every post: contacted only once the visitor starts a comment (data-tyler-lazy)
+post=$(curl -fs "$URL/?p=1")
+contains "$post" '"data-tyler-action":"comment"' "comment form not marked"
+contains "$post" '"data-tyler-lazy":""' "comment form not lazy"
+grep -qF 'data-tyler-lazy' <<<"$page" && fail "the login form is lazy"
 
 # ---------------------------------------------------------------- login without a token
 login() {

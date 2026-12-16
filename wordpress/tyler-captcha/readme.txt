@@ -4,7 +4,7 @@ Tags: captcha, anti-spam, spam, contact form 7, login
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -99,6 +99,9 @@ Yes. The script is marked so that optimization plugins (such as Cloudflare Rocke
 The plugin is free and open source. Tyler Captcha is free up to 2,000 verifications a month, without a credit card; see [the pricing](https://tylercaptcha.com/en/pricing/).
 
 == Changelog ==
+
+= 0.4.1 =
+* Posts with a comment form no longer contact Tyler Captcha when they load: the script waits until the visitor starts a comment. A visitor who only reads a post sends nothing.
 
 = 0.4.0 =
 * The refusal message gives the visitor a reference to quote when contacting you (find the visit with it in the console), a link to the Tyler Captcha help page and, if set, your contact page (new setting, Refusal message). Contact Form 7 shows the same message instead of its spam message.
