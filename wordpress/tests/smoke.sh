@@ -2,7 +2,8 @@
 # Smoke test of the plugin in a real WordPress: install, activate, then check the pages and the login rules.
 # Needs php (with mysqli), curl, wp (WP-CLI) and a MySQL/MariaDB server. Used by the CI, one WordPress version per job:
 #   WP_VERSION=6.5 DB_HOST=127.0.0.1 DB_USER=root DB_PASSWORD=root wordpress/tests/smoke.sh
-# Tyler Captcha itself is never called: without a token, the plugin decides alone (see decide()).
+# Tyler Captcha itself is never called: without a token, the plugin decides alone (see decide()); with one, the
+# WooCommerce part fakes its answer.
 set -euo pipefail
 
 PLUGIN="$(cd "$(dirname "$0")/../tyler-captcha" && pwd)"
@@ -112,6 +113,84 @@ wp option update tyler_captcha_enforced '{"login":false,"contact_form_7":false}'
 status=$(cf7)
 [ "$status" != spam ] || fail "Contact Form 7 in observation refused as spam"
 wp plugin deactivate contact-form-7 --quiet
+
+# ---------------------------------------------------------------- WooCommerce: the forms of the My account page
+# The latest WooCommerce needs a recent WordPress: on older ones, the last version that supports them
+wp plugin install woocommerce --activate --quiet 2>/dev/null \
+	|| wp plugin install woocommerce --version=9.4.3 --activate --quiet
+echo "WooCommerce $(wp eval 'echo WC()->version;')"
+# Tyler Captcha answers "block, protection on" to any token, without being called
+mkdir -p "$DIR/wp/wp-content/mu-plugins"
+cat >"$DIR/wp/wp-content/mu-plugins/fake-tyler.php" <<'PHP'
+<?php
+add_filter( 'pre_http_request', function ( $answer, $args, $url ) {
+	if ( false === strpos( $url, '/api/verify' ) ) {
+		return $answer;
+	}
+	update_option( 'smoke_verify', json_decode( $args['body'], true ) );
+	return array( 'headers' => array(), 'cookies' => array(), 'filename' => null, 'response' => array( 'code' => 200, 'message' => 'OK' ),
+		'body' => '{"success":true,"action":"block","decision":"block","mode":"enforce","reference":"0a1b2c3d"}' );
+}, 10, 3 );
+PHP
+wp eval 'WC_Install::create_pages();
+	update_option( "woocommerce_coming_soon", "no" );
+	update_option( "woocommerce_enable_myaccount_registration", "yes" );
+	update_option( "woocommerce_registration_generate_username", "yes" );
+	update_option( "woocommerce_registration_generate_password", "no" );'
+account="$URL/?page_id=$(wp option get woocommerce_myaccount_page_id)"
+page=$(curl -fs "$account")
+contains "$page" '"data-tyler-action":"login"' "WooCommerce login form not marked"
+contains "$page" '"data-tyler-action":"signup"' "WooCommerce registration form not marked"
+contains "$page" 'js.tylercaptcha.com/v1/api.js' "client script not loaded with WooCommerce"
+contains "$(curl -fs "$account&lost-password")" '"data-tyler-action":"password_reset"' "WooCommerce lost password form not marked"
+
+WOO="$DIR/woo.txt"
+woo() {   # woo <page> <nonce field> <curl arguments>: sends a form of the page; prints the HTTP status
+	local page="$1" field="$2" nonce
+	shift 2
+	rm -f "$WOO"
+	nonce=$(curl -fs -c "$WOO" "$page" | grep -oE "name=\"$field\" value=\"[^\"]+\"" | head -n1 | sed 's/.*value="//; s/"$//')
+	[ -n "$nonce" ] || fail "WooCommerce: no $field in $page"
+	curl -s -b "$WOO" -c "$WOO" -o "$DIR/woo.html" -w '%{http_code}' --data-urlencode "$field=$nonce" "$@" "$page"
+}
+woo_login() { woo "$account" woocommerce-login-nonce -d username=admin -d password=smoke-test -d login=1 "$@"; }
+woo_signup() { woo "$account" woocommerce-register-nonce -d "email=$1" -d 'password=Sm0ke-test-pw!' -d register=1 "${@:2}"; }
+woo_lost() { woo "$account&lost-password" woocommerce-lost-password-nonce -d user_login=admin -d wc_reset_password=true "$@"; }
+refused() {   # refused <status> <form>
+	[ "$1" = 200 ] || fail "WooCommerce $2 while protected: HTTP $1, expected the form again"
+	contains "$(cat "$DIR/woo.html")" 'could not be verified' "WooCommerce $2: no refusal message"
+	grep -qE 'Error:</strong> *<strong>Error:' "$DIR/woo.html" && fail "WooCommerce $2: \"Error:\" written twice"
+	return 0
+}
+
+# wp-login.php protected, but no WooCommerce form ever sent a valid token (a theme may have replaced them): let through
+wp option update tyler_captcha_enforced '{"login":true,"signup":true,"password_reset":true}' --format=json --quiet
+[ "$(woo_login)" = 302 ] || fail "WooCommerce login refused before its first verified submission"
+grep -q 'wordpress_logged_in' "$WOO" || fail "WooCommerce: not logged in before the first verified submission"
+# A token: Tyler Captcha's decision applies, with what the plugin must tell it
+refused "$(woo_login -d tyler_token=aa.bb)" login
+grep -q 'wordpress_logged_in' "$WOO" && fail "WooCommerce: logged in although blocked"
+contains "$(cat "$DIR/woo.html")" '0a1b2c3d' "WooCommerce login: no reference in the refusal"
+contains "$(wp option get smoke_verify --format=json)" '"login_result":"success"' "WooCommerce login: outcome not sent"
+contains "$(wp option get smoke_verify --format=json)" '"expected_action":"login"' "WooCommerce login: wrong action"
+refused "$(woo_signup blocked@example.test -d tyler_token=aa.bb)" registration
+contains "$(wp option get smoke_verify --format=json)" '"subject":"blocked@example.test"' "WooCommerce registration: address not sent"
+refused "$(woo_lost -d tyler_token=aa.bb)" "lost password"
+contains "$(wp option get smoke_verify --format=json)" '"expected_action":"password_reset"' "WooCommerce lost password: wrong action"
+# From then on these forms are known as protected: no token, refused
+refused "$(woo_login)" "login without token"
+refused "$(woo_signup blocked@example.test)" "registration without token"
+refused "$(woo_lost)" "lost password without token"
+wp user get blocked@example.test --field=ID --quiet 2>/dev/null && fail "WooCommerce: account created although refused"
+# Observation: let through
+wp option update tyler_captcha_enforced '{"login":false,"woocommerce_login":false,"woocommerce_signup":false,"woocommerce_password_reset":false}' --format=json --quiet
+[ "$(woo_login)" = 302 ] || fail "WooCommerce login refused in observation"
+[ "$(woo_signup smoke@example.test)" = 302 ] || fail "WooCommerce registration refused in observation"
+[ "$(woo_lost)" = 302 ] || fail "WooCommerce lost password refused in observation"
+wp transient delete _wc_activation_redirect --quiet 2>/dev/null || true   # its setup wizard, on the first admin page
+contains "$(curl -fs -b "$JAR" "$URL/wp-admin/admin.php?page=tyler-captcha")" 'WooCommerce · Observation' "dashboard: no WooCommerce state"
+wp plugin deactivate woocommerce --quiet
+rm "$DIR/wp/wp-content/mu-plugins/fake-tyler.php"
 
 # ---------------------------------------------------------------- administration
 for page in tyler-captcha tyler-captcha-settings; do

@@ -214,20 +214,21 @@ function status(): array {
 			'text'  => __( 'Nothing is ever blocked with the test key. Use the public key and its production secret on the live site.', 'tyler-captcha' ),
 		);
 	}
-	$on = array_filter( $enabled, function ( $action ) use ( $enforced ) {
-		return ! empty( $enforced[ $action ] );
+	$entries = array_merge( array(), ...array_map( __NAMESPACE__ . '\form_entries', array_values( $enabled ) ) );
+	$on      = array_filter( $entries, function ( $entry ) use ( $enforced ) {
+		return ! empty( $enforced[ $entry ] );
 	} );
 	if ( $on ) {
 		return array(
 			'tone'  => 'ok',
 			'icon'  => 'dashicons-shield',
 			'title' => __( 'Protection on', 'tyler-captcha' ),
-			'text'  => count( $on ) === count( $enabled )
+			'text'  => count( $on ) === count( $entries )
 				? __( 'Bots are stopped on every protected form.', 'tyler-captcha' )
 				: __( 'Bots are stopped on the forms marked “Protection”. The others are in observation.', 'tyler-captcha' ),
 		);
 	}
-	if ( array_intersect_key( $enforced, array_flip( $enabled ) ) ) {
+	if ( array_intersect_key( $enforced, array_flip( $entries ) ) ) {
 		return array(
 			'tone'  => 'watch',
 			'icon'  => 'dashicons-visibility',
@@ -313,17 +314,27 @@ function dashboard_page() {
 			<div class="tyler-grid">
 				<?php foreach ( forms() as $action => $label ) : ?>
 					<?php
-					$on = form_enabled( $action );
+					$on    = form_enabled( $action );
+					$modes = array();
 					if ( ! $on ) {
-						$mode = array( 'off', __( 'Off', 'tyler-captcha' ) );
+						$modes[] = array( 'off', __( 'Off', 'tyler-captcha' ) );
 					} elseif ( 'setup' === $status['tone'] || 'off' === $status['tone'] ) {
-						$mode = array( 'off', $status['title'] );
-					} elseif ( ! isset( $enforced[ $action ] ) ) {
-						$mode = array( 'waiting', __( 'Waiting for a submission', 'tyler-captcha' ) );
-					} elseif ( $enforced[ $action ] ) {
-						$mode = array( 'on', __( 'Protection', 'tyler-captcha' ) );
+						$modes[] = array( 'off', $status['title'] );
 					} else {
-						$mode = array( 'watch', __( 'Observation', 'tyler-captcha' ) );
+						$entries = form_entries( $action );
+						foreach ( $entries as $entry ) {
+							if ( ! isset( $enforced[ $entry ] ) ) {
+								$mode = array( 'waiting', __( 'Waiting for a submission', 'tyler-captcha' ) );
+							} elseif ( $enforced[ $entry ] ) {
+								$mode = array( 'on', __( 'Protection', 'tyler-captcha' ) );
+							} else {
+								$mode = array( 'watch', __( 'Observation', 'tyler-captcha' ) );
+							}
+							if ( count( $entries ) > 1 ) {
+								$mode[1] = ( $entry === $action ? 'WordPress' : 'WooCommerce' ) . ' · ' . $mode[1];
+							}
+							$modes[] = $mode;
+						}
 					}
 					?>
 					<div class="tyler-card<?php echo $on ? '' : ' is-off'; ?>">
@@ -336,7 +347,9 @@ function dashboard_page() {
 								<span class="tyler-switch__track" aria-hidden="true"></span>
 							</label>
 						</div>
-						<span class="tyler-badge tyler-badge--<?php echo esc_attr( $mode[0] ); ?>"><?php echo esc_html( $mode[1] ); ?></span>
+						<?php foreach ( $modes as $mode ) : ?>
+							<span class="tyler-badge tyler-badge--<?php echo esc_attr( $mode[0] ); ?>"><?php echo esc_html( $mode[1] ); ?></span>
+						<?php endforeach; ?>
 						<dl class="tyler-numbers">
 							<div><dt><?php esc_html_e( 'Accepted', 'tyler-captcha' ); ?></dt><dd><?php echo esc_html( number_format_i18n( $counts[ $action ]['allow'] ) ); ?></dd></div>
 							<div><dt><?php echo 'comment' === $action ? esc_html__( 'Held', 'tyler-captcha' ) : esc_html__( 'Challenged', 'tyler-captcha' ); ?></dt><dd><?php echo esc_html( number_format_i18n( $counts[ $action ]['challenge'] ) ); ?></dd></div>

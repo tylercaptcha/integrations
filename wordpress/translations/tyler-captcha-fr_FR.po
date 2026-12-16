@@ -17,8 +17,8 @@ msgstr "https://tylercaptcha.com/integrations/"
 msgid "Invisible captcha for the login, registration, lost password and comment forms."
 msgstr "Captcha invisible pour les formulaires de connexion, d’inscription, de mot de passe oublié et de commentaire."
 
-msgid "Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7."
-msgstr "Captcha invisible pour les formulaires de connexion, d’inscription, de mot de passe oublié et de commentaire, et pour Contact Form 7."
+msgid "Invisible captcha for the login, registration, lost password and comment forms, WooCommerce accounts and Contact Form 7."
+msgstr "Captcha invisible pour les formulaires de connexion, d’inscription, de mot de passe oublié et de commentaire, les comptes WooCommerce et Contact Form 7."
 
 msgid "https://tylercaptcha.com/"
 msgstr "https://tylercaptcha.com/"

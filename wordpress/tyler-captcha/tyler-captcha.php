@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Tyler Captcha
  * Plugin URI:        https://tylercaptcha.com/en/integrations/
- * Description:       Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7.
- * Version:           0.4.1
+ * Description:       Invisible captcha for the login, registration, lost password and comment forms, WooCommerce accounts and Contact Form 7.
+ * Version:           0.5.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Tyler Captcha
@@ -23,7 +23,8 @@ namespace Tyler_Captcha;
 defined( 'ABSPATH' ) || exit;
 
 const OPTION = 'tyler_captcha';
-// Per form: is the protection on in the Tyler console? Learned from each verification, see verify()
+// Per form: is the protection on in the Tyler console? Learned from each verification, see decide(). The WooCommerce
+// forms have their own entries (woocommerce_login…), next to those of the WordPress forms of the same type
 const ENFORCED = 'tyler_captcha_enforced';
 // Set while Tyler Captcha answers that the monthly quota is reached (forms let through, see quota_reached())
 const QUOTA = 'tyler_captcha_quota';
@@ -47,15 +48,19 @@ function init() {
 	if ( form_enabled( 'login' ) ) {
 		add_action( 'login_form', function () { echo form_marker( 'login' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
 		add_filter( 'login_form_middle', function ( $html ) { return $html . form_marker( 'login' ); } );   // wp_login_form()
+		add_action( 'woocommerce_login_form', function () { echo form_marker( 'login' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
 		add_filter( 'authenticate', __NAMESPACE__ . '\check_login', PHP_INT_MAX, 3 );
 	}
 	if ( form_enabled( 'signup' ) ) {
 		add_action( 'register_form', function () { echo form_marker( 'signup' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
 		add_filter( 'registration_errors', __NAMESPACE__ . '\check_signup', 10, 3 );
+		add_action( 'woocommerce_register_form', function () { echo form_marker( 'signup' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
+		add_filter( 'woocommerce_process_registration_errors', __NAMESPACE__ . '\check_woocommerce_signup', 10, 4 );
 	}
 	if ( form_enabled( 'password_reset' ) ) {
 		add_action( 'lostpassword_form', function () { echo form_marker( 'password_reset' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
-		add_action( 'lostpassword_post', __NAMESPACE__ . '\check_password_reset', 10, 2 );
+		add_action( 'woocommerce_lostpassword_form', function () { echo form_marker( 'password_reset' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
+		add_action( 'lostpassword_post', __NAMESPACE__ . '\check_password_reset', 10, 2 );   // WooCommerce fires it too
 	}
 	if ( form_enabled( 'comment' ) ) {
 		add_action( 'comment_form', function () { echo form_marker( 'comment' ); } );   // phpcs:ignore WordPress.Security.EscapeOutput
@@ -170,17 +175,25 @@ function script_tag( $tag, $handle ) {
 
 // ------------------------------------------------------------------ forms
 
+/** The forms behind an action, as their entries in ENFORCED: the WordPress one, and the WooCommerce one if active. */
+function form_entries( string $action ): array {
+	$woocommerce = class_exists( 'WooCommerce', false ) && in_array( $action, array( 'login', 'signup', 'password_reset' ), true );
+	return $woocommerce ? array( $action, 'woocommerce_' . $action ) : array( $action );
+}
+
 /** Runs after every password check: one call gives Tyler the attempt and its outcome. */
 function check_login( $user, $username, $password ) {
-	// Only the login form: XML-RPC and other callers of wp_authenticate() have no page, so no token
-	if ( ! is_login_page_post() || ! isset( $_POST['log'] ) || '' === (string) $username || '' === (string) $password ) {   // phpcs:ignore WordPress.Security.NonceVerification
+	// Only the login forms: XML-RPC and other callers of wp_authenticate() have no page, so no token
+	$woocommerce = is_woocommerce_login();
+	$login_page  = is_login_page_post() && isset( $_POST['log'] );   // phpcs:ignore WordPress.Security.NonceVerification
+	if ( ! ( $woocommerce || $login_page ) || '' === (string) $username || '' === (string) $password ) {
 		return $user;
 	}
 	$ok     = $user instanceof \WP_User;
 	$result = verify( 'login', array(
 		'account'      => $ok ? (string) $user->ID : account( $username ),
 		'login_result' => $ok ? 'success' : 'failure',
-	) );
+	), $woocommerce ? 'woocommerce_login' : '' );
 	return 'allow' === $result ? $user : new \WP_Error( 'tyler_captcha', refusal() );
 }
 
@@ -195,16 +208,48 @@ function check_signup( $errors, $login, $email = '' ) {
 
 function check_password_reset( $errors, $user = false ) {
 	// Not the resets an administrator sends from the users screen
-	if ( ! is_login_page_post() ) {
+	$woocommerce = is_woocommerce_password_reset();
+	if ( ! $woocommerce && ! is_login_page_post() ) {
 		return;
 	}
 	$account = $user instanceof \WP_User ? (string) $user->ID : account( posted( 'user_login' ) );
 	// subject: the identifier typed, to see the same one tried again and again, or many tried (enumeration)
 	$details = array( 'account' => $account, 'subject' => trim( posted( 'user_login' ) ) );
-	if ( 'allow' !== verify( 'password_reset', array_filter( $details ) ) ) {
+	if ( 'allow' !== verify( 'password_reset', array_filter( $details ), $woocommerce ? 'woocommerce_password_reset' : '' ) ) {
 		$errors->add( 'tyler_captcha', refusal() );
 	}
 }
+
+// ------------------------------------------------------------------ WooCommerce
+
+/**
+ * The account forms of WooCommerce (My account page, and the login form of the classic checkout) count as login,
+ * signup and password_reset: same switch here, same mode in the console. WooCommerce handles them itself, without
+ * wp-login.php. The checkout is not covered, even when it creates an account.
+ */
+
+/** WooCommerce is logging someone in: it always applies this filter right before wp_signon(). */
+function is_woocommerce_login(): bool {
+	return did_filter( 'woocommerce_process_login_errors' ) > 0;
+}
+
+/** The field WooCommerce itself requires to handle its lost password form. */
+function is_woocommerce_password_reset(): bool {
+	return class_exists( 'WooCommerce', false ) && isset( $_POST['wc_reset_password'] );   // phpcs:ignore WordPress.Security.NonceVerification
+}
+
+function check_woocommerce_signup( $errors, $username = '', $password = '', $email = '' ) {
+	$email = is_string( $email ) ? trim( $email ) : '';
+	// No username when WooCommerce makes it from the address
+	$login   = is_string( $username ) && '' !== trim( $username ) ? $username : $email;
+	$details = array( 'account' => '' === $login ? '' : account( $login ), 'subject' => $email );
+	if ( 'allow' !== verify( 'signup', array_filter( $details ), 'woocommerce_signup' ) ) {
+		$errors->add( 'tyler_captcha', refusal( false ) );   // WooCommerce writes "Error:" itself
+	}
+	return $errors;
+}
+
+// ------------------------------------------------------------------ comments
 
 /** Comments are never lost: a doubtful one waits for moderation, a refused one goes to the spam folder. */
 function check_comment() {
@@ -278,8 +323,10 @@ function is_login_page_post(): bool {
  * The same message whatever the reason: a bot must not learn why it was refused. It gives the reference to quote
  * (the site finds the visit with it in the console), the site's contact page if set, and Tyler Captcha's help page.
  */
-function refusal(): string {
-	$out = array( __( '<strong>Error:</strong> Your request could not be verified.', 'tyler-captcha' ) );
+function refusal( bool $prefix = true ): string {
+	$out = array( $prefix
+		? __( '<strong>Error:</strong> Your request could not be verified.', 'tyler-captcha' )
+		: esc_html__( 'Your submission could not be verified.', 'tyler-captcha' ) );
 	if ( '' !== reference() ) {
 		/* translators: %s: the reference of the visit, 8 characters */
 		$out[] = sprintf( esc_html__( 'Reference: %s.', 'tyler-captcha' ), '<code>' . esc_html( reference() ) . '</code>' );
@@ -344,13 +391,16 @@ function account( string $login ): string {
 
 // ------------------------------------------------------------------ Tyler API
 
-/** Decision for this request's form: allow, challenge or block. A token is verified once, so the answer is kept. */
-function verify( string $action, array $details ): string {
+/**
+ * Decision for this request's form: allow, challenge or block. A token is verified once, so the answer is kept.
+ * $form: its entry in ENFORCED, when the same action has several forms (the action itself by default).
+ */
+function verify( string $action, array $details, string $form = '' ): string {
 	$known = verdict( $action );
 	if ( null !== $known ) {
 		return $known;
 	}
-	$result = decide( $action, $details );
+	$result = decide( $action, $details, '' === $form ? $action : $form );
 	count_decision( $action, $result );
 	return verdict( $action, $result );
 }
@@ -396,10 +446,12 @@ function verdict( string $action, ?string $set = null ): ?string {
 	return $verdicts[ $action ] ?? null;
 }
 
-function decide( string $action, array $details ): string {
-	// Without a valid token, the answer does not say whether the protection is on: the last valid one did
+function decide( string $action, array $details, string $form ): string {
+	// Without a valid token, the answer does not say whether the protection is on: the last valid one did. Per form,
+	// not per action: a theme can replace a WooCommerce form by one without our marker, which never sends a token,
+	// and must not lock every customer out because wp-login.php is protected
 	$enforced = (array) get_option( ENFORCED, array() );
-	$no_token = empty( $enforced[ $action ] ) ? 'allow' : 'block';
+	$no_token = empty( $enforced[ $form ] ) ? 'allow' : 'block';
 
 	$token = posted_token( 'tyler_token' );
 	if ( '' === $token ) {
@@ -426,8 +478,8 @@ function decide( string $action, array $details ): string {
 
 	quota_reached( 'quota_exceeded' === ( $answer['status'] ?? '' ) );
 	$now = 'enforce' === ( $answer['mode'] ?? '' ) && empty( $answer['test'] ) && 'score_only' !== ( $answer['decision'] ?? '' );
-	if ( ! isset( $enforced[ $action ] ) || $enforced[ $action ] !== $now ) {
-		$enforced[ $action ] = $now;
+	if ( ! isset( $enforced[ $form ] ) || $enforced[ $form ] !== $now ) {
+		$enforced[ $form ] = $now;
 		update_option( ENFORCED, $enforced );
 	}
 	return in_array( $answer['action'] ?? '', array( 'challenge', 'block' ), true ) ? $answer['action'] : 'allow';
