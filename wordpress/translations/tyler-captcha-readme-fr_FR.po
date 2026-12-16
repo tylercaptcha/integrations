@@ -13,8 +13,8 @@ msgstr ""
 
 #. Short description.
 #, gp-priority: high
-msgid "Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7. No puzzle for your visitors, hosted in France."
-msgstr "Captcha invisible pour les formulaires de connexion, d’inscription, de mot de passe oublié et de commentaire, et pour Contact Form 7. Aucune énigme pour vos visiteurs, hébergé en France."
+msgid "Invisible captcha for login, registration, lost password, comments, WooCommerce accounts and Contact Form 7. No puzzle, hosted in France."
+msgstr "Captcha invisible : connexion, inscription, mot de passe oublié, commentaires, comptes WooCommerce et Contact Form 7. Aucune énigme, hébergé en France."
 
 #. Plugin name.
 #, gp-priority: high
@@ -38,8 +38,8 @@ msgid "Yes. The script is marked so that optimization plugins (such as Cloudflar
 msgstr "Oui. Le script est marqué pour que les extensions d’optimisation (comme Cloudflare Rocket Loader ou LiteSpeed Cache) ne le fusionnent ni ne le retardent."
 
 #. Found in faq paragraph.
-msgid "XML-RPC (which accepts a password without any page; if you do not use it, turn it off with <code>add_filter( 'xmlrpc_enabled', '__return_false' );</code>), the forms of other plugins (WooCommerce, Elementor…), the registration of a multisite network (<code>wp-signup.php</code>) and Jetpack comments."
-msgstr "XML-RPC (qui accepte un mot de passe sans aucune page ; si vous ne l’utilisez pas, désactivez-le avec <code>add_filter( 'xmlrpc_enabled', '__return_false' );</code>), les formulaires d’autres extensions (WooCommerce, Elementor…), l’inscription d’un réseau multisite (<code>wp-signup.php</code>) et les commentaires de Jetpack."
+msgid "XML-RPC (which accepts a password without any page; if you do not use it, turn it off with <code>add_filter( 'xmlrpc_enabled', '__return_false' );</code>), the WooCommerce checkout (including the account it can create), the forms of other plugins (Elementor…), the registration of a multisite network (<code>wp-signup.php</code>) and Jetpack comments."
+msgstr "XML-RPC (qui accepte un mot de passe sans aucune page ; si vous ne l’utilisez pas, désactivez-le avec <code>add_filter( 'xmlrpc_enabled', '__return_false' );</code>), la commande WooCommerce (y compris le compte qu’elle peut créer), les formulaires d’autres extensions (Elementor…), l’inscription d’un réseau multisite (<code>wp-signup.php</code>) et les commentaires de Jetpack."
 
 #. Found in faq paragraph.
 msgid "The forms keep working: the submission goes through, and the incident is written to the PHP log. A captcha outage never closes your site."
@@ -154,8 +154,8 @@ msgid "<strong>Protected forms</strong>"
 msgstr "<strong>Formulaires protégés</strong>"
 
 #. Found in description paragraph.
-msgid "Tyler Captcha protects the native WordPress forms and Contact Form 7 against bots. The check is invisible: no image to pick, no puzzle, no checkbox. Each submission is checked on your server before WordPress handles it."
-msgstr "Tyler Captcha protège les formulaires natifs de WordPress et Contact Form 7 contre les robots. La vérification est invisible : aucune image à choisir, aucune énigme, aucune case à cocher. Chaque envoi est vérifié sur votre serveur avant que WordPress ne le traite."
+msgid "Tyler Captcha protects the native WordPress forms, the WooCommerce account forms and Contact Form 7 against bots. The check is invisible: no image to pick, no puzzle, no checkbox. Each submission is checked on your server before WordPress handles it."
+msgstr "Tyler Captcha protège les formulaires natifs de WordPress, les formulaires de compte de WooCommerce et Contact Form 7 contre les robots. La vérification est invisible : aucune image à choisir, aucune énigme, aucune case à cocher. Chaque envoi est vérifié sur votre serveur avant que WordPress ne le traite."
 
 #. Found in description list item.
 msgid "Privacy policy (data of the visitors of protected websites, section 3): https://tylercaptcha.com/en/privacy/#s3"
@@ -198,8 +198,8 @@ msgid "The site starts in <strong>observation</strong>: nothing is blocked until
 msgstr "Le site démarre en <strong>observation</strong> : rien n’est bloqué tant que vous n’activez pas la protection, formulaire par formulaire, dans la console Tyler Captcha."
 
 #. Found in description list item.
-msgid "Comments"
-msgstr "Commentaires"
+msgid "Comments, and WooCommerce product reviews"
+msgstr "Commentaires, et avis sur les produits WooCommerce"
 
 #. Found in description list item.
 msgid "Lost password"
@@ -269,3 +269,11 @@ msgstr "Le message de refus donne au visiteur une référence à citer s’il vo
 #. Found in changelog list item.
 msgid "External services: the e-mail address of the sender of a Contact Form 7 message is listed among the data sent."
 msgstr "Services externes : l’adresse e-mail de l’expéditeur d’un message Contact Form 7 figure parmi les données envoyées."
+
+#. Found in description list item.
+msgid "WooCommerce accounts: login (My account page and classic checkout), registration and lost password"
+msgstr "Comptes WooCommerce : connexion (page Mon compte et commande classique), inscription et mot de passe oublié"
+
+#. Found in changelog list item.
+msgid "The WooCommerce account forms are protected: login (My account page and classic checkout), registration and lost password. They follow the switches and the modes of the Login, Registration and Lost password forms; on each of them, the protection starts with its first verified submission."
+msgstr "Les formulaires de compte de WooCommerce sont protégés : connexion (page Mon compte et commande classique), inscription et mot de passe oublié. Ils suivent les interrupteurs et les modes des formulaires Connexion, Inscription et Mot de passe oublié ; sur chacun, la protection commence à son premier envoi vérifié."

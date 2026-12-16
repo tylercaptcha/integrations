@@ -2,7 +2,7 @@
 
 [![WordPress](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml/badge.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml) [![Plugin version](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/wordpress-version.svg)](https://github.com/tylercaptcha/integrations/tree/main/wordpress) [![WordPress tested](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/wordpress-tested.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml) [![PHP tested](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/wordpress-php-tested.svg)](https://github.com/tylercaptcha/integrations/actions/workflows/wordpress.yml) [![License: GPL-2.0-or-later](https://raw.githubusercontent.com/tylercaptcha/integrations/main/.github/badges/license-gpl.svg)](https://github.com/tylercaptcha/integrations/blob/main/wordpress/LICENSE)
 
-Protects the native WordPress forms (login, registration, lost password and comments) and Contact Form 7. WordPress 6.5 or later,
+Protects the native WordPress forms (login, registration, lost password and comments), the WooCommerce account forms and Contact Form 7. WordPress 6.5 or later,
 PHP 7.4 or later. The listing on the WordPress.org plugin directory comes from
 [`tyler-captcha/readme.txt`](tyler-captcha/readme.txt), which also describes the data sent to Tyler Captcha.
 
@@ -15,7 +15,8 @@ PHP 7.4 or later. The listing on the WordPress.org plugin directory comes from
 3. In Tyler Captcha › Settings, enter the site key and the secret. The keys are checked when saved; "Test the
    connection" checks them without saving.
 4. The forms report to the console under these form types: `login`, `signup`, `password_reset`, `comment`, and
-   `contact_form_7` for every Contact Form 7 form.
+   `contact_form_7` for every Contact Form 7 form. The WooCommerce account forms count as `login`, `signup` and
+   `password_reset`; product reviews as `comment`.
 
 On a staging site, use a test key `tk_test_…` with a test secret `tk_sec_test_…`: nothing is ever blocked. A
 production site key goes with a production secret `tk_sec_…`; the two pairs do not mix.
@@ -56,6 +57,10 @@ Without a valid token, the answer of Tyler Captcha does not say whether the prot
 the last successful verification of the same form. A change of mode therefore applies from the first verified
 submission.
 
+The WooCommerce forms are tracked apart from the WordPress forms of the same type (`woocommerce_login`…, see the
+dashboard): a theme can replace them with its own, without the marker of the plugin, and these never send a token. They
+are let through until a first valid token proves that the form is marked.
+
 ## Monthly quota reached
 
 When the quota of the plan is used up, Tyler Captcha suspends the protection without breaking the forms: they all go
@@ -74,7 +79,8 @@ script is then loaded from it too; otherwise from `https://js.tylercaptcha.com/v
 
 - **XML-RPC** also accepts a password, without any page and so without a captcha. If you do not use it, turn it off:
   `add_filter( 'xmlrpc_enabled', '__return_false' );`
-- WooCommerce, Elementor and the forms of other plugins.
+- The WooCommerce checkout (classic or blocks), including the account it can create.
+- Elementor and the forms of other plugins.
 - The registration of a multisite network (`wp-signup.php`) and Jetpack comments.
 
 ## Development

@@ -1,18 +1,18 @@
 === Tyler Captcha ===
 Contributors: tylercaptcha
-Tags: captcha, anti-spam, spam, contact form 7, login
+Tags: captcha, anti-spam, woocommerce, contact form 7, login
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Invisible captcha for the login, registration, lost password and comment forms, and Contact Form 7. No puzzle for your visitors, hosted in France.
+Invisible captcha for login, registration, lost password, comments, WooCommerce accounts and Contact Form 7. No puzzle, hosted in France.
 
 == Description ==
 
-Tyler Captcha protects the native WordPress forms and Contact Form 7 against bots. The check is invisible: no image to pick, no puzzle, no checkbox. Each submission is checked on your server before WordPress handles it.
+Tyler Captcha protects the native WordPress forms, the WooCommerce account forms and Contact Form 7 against bots. The check is invisible: no image to pick, no puzzle, no checkbox. Each submission is checked on your server before WordPress handles it.
 
 One exception: when the protection is on and a submission looks doubtful, a single click is asked when the visitor sends the form, before anything is sent. What they typed is never lost. Most visitors never see it.
 
@@ -21,7 +21,8 @@ One exception: when the protection is on and a submission looks doubtful, a sing
 * Login (including `wp_login_form()`)
 * Registration
 * Lost password
-* Comments
+* Comments, and WooCommerce product reviews
+* WooCommerce accounts: login (My account page and classic checkout), registration and lost password
 * Contact Form 7 (every form of the plugin, sent in AJAX)
 
 **Built to never lock you out**
@@ -88,7 +89,7 @@ The forms keep working: the submission goes through, and the incident is written
 
 = Which forms are not covered? =
 
-XML-RPC (which accepts a password without any page; if you do not use it, turn it off with `add_filter( 'xmlrpc_enabled', '__return_false' );`), the forms of other plugins (WooCommerce, Elementor…), the registration of a multisite network (`wp-signup.php`) and Jetpack comments.
+XML-RPC (which accepts a password without any page; if you do not use it, turn it off with `add_filter( 'xmlrpc_enabled', '__return_false' );`), the WooCommerce checkout (including the account it can create), the forms of other plugins (Elementor…), the registration of a multisite network (`wp-signup.php`) and Jetpack comments.
 
 = Does it work with caching and optimization plugins? =
 
@@ -99,6 +100,9 @@ Yes. The script is marked so that optimization plugins (such as Cloudflare Rocke
 The plugin is free and open source. Tyler Captcha is free up to 2,000 verifications a month, without a credit card; see [the pricing](https://tylercaptcha.com/en/pricing/).
 
 == Changelog ==
+
+= 0.5.0 =
+* The WooCommerce account forms are protected: login (My account page and classic checkout), registration and lost password. They follow the switches and the modes of the Login, Registration and Lost password forms; on each of them, the protection starts with its first verified submission.
 
 = 0.4.1 =
 * Posts with a comment form no longer contact Tyler Captcha when they load: the script waits until the visitor starts a comment. A visitor who only reads a post sends nothing.
